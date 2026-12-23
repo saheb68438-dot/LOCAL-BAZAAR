@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#d71920">
+  <title>LOCAL BAZAAR</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="logo">LB</span><span>LOCAL <b>BAZAAR</b><small>Shop Local • Grow Local</small></span></a>
+  <button id="langBtn" class="lang">বাংলা / EN</button>
+</header>
+<section class="hero">
+  <div><p class="eyebrow">YOUR NEIGHBOURHOOD MARKETPLACE</p>
+  <h1>কাছের দোকান,<br><em>এখন হাতের মুঠোয়।</em></h1>
+  <p>Shop from local sellers. Discover products around you.</p>
+  <a class="cta" href="#products">এখনই কেনাকাটা করুন</a></div>
+  <div class="hero-art"><span>LOCAL</span><strong>BAZAAR</strong><small>SHOP • SUPPORT • GROW</small></div>
+</section>
+<main>
+  <section class="location"><span>📍</span><div><b>আপনার এলাকার দোকান</b><small id="locationText">কাছের দোকান খুঁজতে লোকেশন চালু করুন</small></div><button id="locBtn">লোকেশন দিন</button></section>
+  <section class="section-head"><div><p class="eyebrow">EXPLORE</p><h2>ক্যাটাগরি / Categories</h2></div></section>
+  <div class="categories">
+    <button class="category" data-cat="সব"><span>🛍️</span>সব পণ্য</button>
+    <button class="category" data-cat="মোবাইল"><span>📱</span>মোবাইল</button>
+    <button class="category" data-cat="ফ্যাশন"><span>👕</span>ফ্যাশন</button>
+    <button class="category" data-cat="জুতো"><span>👟</span>জুতো</button>
+    <button class="category" data-cat="ঘড়ি"><span>⌚</span>ঘড়ি</button>
+    <button class="category" data-cat="ঘর"><span>🏠</span>ঘর</button>
+  </div>
+  <section id="products">
+    <div class="section-head"><div><p class="eyebrow">HANDPICKED FOR YOU</p><h2>জনপ্রিয় পণ্য / Popular Products</h2></div>
+    <input id="search" placeholder="পণ্য খুঁজুন / Search"></div>
+    <div id="productGrid" class="products"></div>
+  </section>
+  <section class="seller"><div><p class="eyebrow">GROW WITH US</p><h2>আপনার দোকান খুলুন বিনামূল্যে</h2><p>Bring your local shop online with LOCAL BAZAAR.</p></div><button id="sellerBtn">বিক্রেতা হিসেবে যোগ দিন</button></section>
+</main>
+<nav class="bottom"><a href="#">⌂ <small>Home</small></a><a href="#products">▦ <small>Categories</small></a><button id="cartBtn">🛒 <small>Cart <b id="cartCount">0</b></small></button><a href="auth.html">♙ <small>Account</small></a></nav>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body></html>
