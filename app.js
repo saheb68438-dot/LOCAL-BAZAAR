@@ -69,7 +69,15 @@ document.querySelectorAll(".category").forEach(button => button.addEventListener
   render();
 }));
 document.querySelector("#search").addEventListener("input", render);
-document.querySelector("#cartBtn").addEventListener("click", () => toast(cart.length ? `কার্টে ${cart.length}টি পণ্য আছে` : "কার্ট খালি"));
+document.querySelector("#menuBtn").addEventListener("click", () => {
+  const panel = document.querySelector("#menuPanel");
+  panel.hidden = !panel.hidden;
+  document.querySelector("#menuBtn").setAttribute("aria-expanded", String(!panel.hidden));
+});
+document.querySelector("#menuCartBtn").addEventListener("click", () => toast(cart.length ? `কার্টে ${cart.length}টি পণ্য আছে` : "কার্ট খালি"));
+document.querySelector("#menuCartBtn").addEventListener("click", () => {
+  document.querySelector("#menuCartCount").textContent = cart.length;
+});
 document.querySelector("#sellerBtn").addEventListener("click", () => { window.location.href = "seller.html"; });
 document.querySelector("#langBtn").addEventListener("click", () => toast("বাংলা + English interface"));
 document.querySelector("#locBtn").addEventListener("click", () => {
