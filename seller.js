@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -51,19 +51,35 @@ onAuthStateChanged(auth, async user => {
   }
   currentUser = user;
   try {
-    const { doc, getDoc } = await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js");
     const userSnap = await getDoc(doc(db, "users", user.uid));
     const roles = userSnap.exists() ? (userSnap.data().roles || []) : [];
+    $("sellerWelcome").textContent = "স্বাগতম, " + (user.displayName || user.email);
     if (!roles.includes("seller")) {
-      $("sellerWelcome").textContent = "এই অ্যাকাউন্টে Seller অনুমতি নেই। Account পেজে Seller নির্বাচন করে অ্যাকাউন্টের ভূমিকা আপডেট করতে হবে।";
       $("productForm").hidden = true;
-      $("myProducts").textContent = "Seller অনুমতি না থাকায় পণ্য যোগ করা যাবে না।";
+      $("myProducts").textContent = "বিক্রি শুরু করতে নিচের বোতাম চাপুন।";
+      $("enableSeller").hidden = false;
       return;
     }
-    $("sellerWelcome").textContent = "স্বাগতম, " + (user.displayName || user.email);
     await loadMyProducts();
   } catch (error) {
     $("sellerWelcome").textContent = "অ্যাকাউন্টের তথ্য পাওয়া যায়নি। Firestore Rules পরীক্ষা করুন।";
+  }
+});
+
+$("enableSeller").addEventListener("click", async () => {
+  if (!currentUser) return;
+  const button = $("enableSeller");
+  button.disabled = true;
+  try {
+    await updateDoc(doc(db, "users", currentUser.uid), { roles: arrayUnion("seller") });
+    button.hidden = true;
+    $("productForm").hidden = false;
+    notice("Seller অ্যাকাউন্ট চালু হয়েছে। এখন পণ্য যোগ করতে পারবেন।");
+    await loadMyProducts();
+  } catch (error) {
+    notice("Seller চালু করা যায়নি। Firestore Rules পরীক্ষা করুন।");
+  } finally {
+    button.disabled = false;
   }
 });
 
