@@ -7,7 +7,7 @@ const firebaseConfig = {
   projectId: "local-bazaar-ab7cc",
   storageBucket: "local-bazaar-ab7cc.firebasestorage.app",
   messagingSenderId: "867662193254",
-  appId: "1:867662193254:web:a0efbbf8a32a7"
+  appId: "1:867662193254:web:a0efbbf8a32a7a8ecc43a7"
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
