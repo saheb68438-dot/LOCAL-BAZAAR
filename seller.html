@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#d71920">
+  <title>Seller Dashboard | LOCAL BAZAAR</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="seller.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">LB</span><span>LOCAL <b>BAZAAR</b><small>Shop Local • Grow Local</small></span></a>
+  <a class="back-link" href="index.html">← হোম</a>
+</header>
+<main class="seller-wrap">
+  <section class="seller-intro">
+    <p class="eyebrow">GROW WITH LOCAL BAZAAR</p>
+    <h1>বিক্রেতা ড্যাশবোর্ড</h1>
+    <p>আপনার দোকানের পণ্য যোগ করুন। ক্রেতারা হোম পেজে পণ্য দেখতে পাবে।</p>
+    <p id="sellerWelcome" class="seller-welcome"></p>
+  </section>
+  <section class="seller-panel">
+    <h2>নতুন পণ্য যোগ করুন</h2>
+    <form id="productForm">
+      <label for="productName">পণ্যের নাম</label>
+      <input id="productName" maxlength="80" placeholder="যেমন: কটন টি-শার্ট" required>
+      <label for="productCategory">ক্যাটাগরি</label>
+      <select id="productCategory" required>
+        <option value="">ক্যাটাগরি বেছে নিন</option>
+        <option value="মোবাইল">মোবাইল</option>
+        <option value="ফ্যাশন">ফ্যাশন</option>
+        <option value="জুতো">জুতো</option>
+        <option value="ঘড়ি">ঘড়ি</option>
+        <option value="ঘর">ঘর</option>
+        <option value="অন্যান্য">অন্যান্য</option>
+      </select>
+      <label for="productPrice">দাম (₹)</label>
+      <input id="productPrice" type="number" min="1" max="10000000" step="1" placeholder="যেমন: 499" required>
+      <label for="productDescription">পণ্যের বিবরণ (ঐচ্ছিক)</label>
+      <textarea id="productDescription" maxlength="500" rows="4" placeholder="পণ্যের সম্পর্কে কিছু লিখুন"></textarea>
+      <button class="seller-submit" id="saveProduct" type="submit">পণ্য যোগ করুন</button>
+      <p id="sellerNotice" class="seller-notice" role="status">পণ্য যোগ করতে Seller অ্যাকাউন্টে লগইন করুন।</p>
+    </form>
+  </section>
+  <section class="seller-panel my-products">
+    <h2>আমার যোগ করা পণ্য</h2>
+    <div id="myProducts"><p>পণ্য লোড হচ্ছে…</p></div>
+  </section>
+</main>
+<nav class="bottom"><a href="index.html">⌂ <small>Home</small></a><a href="index.html#products">▦ <small>Products</small></a><a href="seller.html">＋ <small>Sell</small></a><a href="auth.html">♙ <small>Account</small></a></nav>
+<script type="module" src="seller.js"></script>
+</body>
+</html>
