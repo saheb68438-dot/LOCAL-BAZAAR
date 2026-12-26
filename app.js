@@ -14,7 +14,7 @@ const db = getFirestore(app);
 
 const demoProducts = [];
 let products = [];
-let cart = [];
+let cart = JSON.parse(localStorage.getItem("lbCart") || "[]");
 let category = "সব";
 const grid = document.querySelector("#productGrid");
 
@@ -39,14 +39,24 @@ function render() {
     info.className = "info";
     const title = document.createElement("h3");
     title.textContent = p.name;
+    title.tabIndex = 0;
+    title.style.cursor = "pointer";
+    title.addEventListener("click", () => {
+      window.location.href = "product.html?id=" + encodeURIComponent(p.id);
+    });
+    pic.style.cursor = "pointer";
+    pic.addEventListener("click", () => {
+      window.location.href = "product.html?id=" + encodeURIComponent(p.id);
+    });
     const price = document.createElement("div");
     price.className = "price";
     price.textContent = "₹" + p.price.toLocaleString("en-IN");
     const addButton = document.createElement("button");
     addButton.textContent = "কার্টে যোগ করুন";
     addButton.addEventListener("click", () => {
-      cart.push(p);
-      document.querySelector("#cartCount").textContent = cart.length;
+      cart.push({ id: p.id, name: p.name, price: p.price });
+      localStorage.setItem("lbCart", JSON.stringify(cart));
+      document.querySelector("#menuCartCount").textContent = cart.length;
       toast("কার্টে যোগ হয়েছে");
     });
     info.append(title, price, addButton);
@@ -100,7 +110,10 @@ async function loadMarketplaceProducts() {
     products = snapshot.docs.map(item => {
       const data = item.data();
       return {
+        id: item.id,
         name: String(data.name || "পণ্য"),
+        description: String(data.description || ""),
+        sellerName: String(data.sellerName || ""),
         cat: String(data.category || "অন্যান্য"),
         price: Number(data.price || 0),
         imageUrl: typeof data.imageUrl === "string" ? data.imageUrl : "",
@@ -113,5 +126,6 @@ async function loadMarketplaceProducts() {
   }
 }
 
+document.querySelector("#menuCartCount").textContent = cart.length;
 render();
 loadMarketplaceProducts();
