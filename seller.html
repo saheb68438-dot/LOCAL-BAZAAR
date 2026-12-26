@@ -40,6 +40,8 @@
       <input id="productPrice" type="number" min="1" max="10000000" step="1" placeholder="যেমন: 499" required>
       <label for="productDescription">পণ্যের বিবরণ (ঐচ্ছিক)</label>
       <textarea id="productDescription" maxlength="500" rows="4" placeholder="পণ্যের সম্পর্কে কিছু লিখুন"></textarea>
+      <label for="productImage">পণ্যের ছবি (ঐচ্ছিক, সর্বোচ্চ 5 MB)</label>
+      <input id="productImage" type="file" accept="image/*">
       <button class="seller-submit" id="saveProduct" type="submit">পণ্য যোগ করুন</button>
       <p id="sellerNotice" class="seller-notice" role="status">পণ্য যোগ করতে Seller অ্যাকাউন্টে লগইন করুন।</p>
     </form>
@@ -50,6 +52,6 @@
   </section>
 </main>
 <nav class="bottom"><a href="index.html">⌂ <small>Home</small></a><a href="index.html#products">▦ <small>Products</small></a><a href="seller.html">＋ <small>Sell</small></a><a href="auth.html">♙ <small>Account</small></a></nav>
-<script type="module" src="seller.js?v=2"></script>
+<script type="module" src="seller.js?v=3"></script>
 </body>
 </html>
