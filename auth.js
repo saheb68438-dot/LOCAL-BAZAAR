@@ -7,6 +7,14 @@ import {
   updateProfile
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
   authDomain: "local-bazaar-ab7cc.firebaseapp.com",
@@ -18,6 +26,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 auth.languageCode = "bn";
 
 const $ = s => document.querySelector(s);
@@ -92,9 +101,37 @@ $("#authForm").addEventListener("submit", async event => {
       const result = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(result.user, { displayName: name });
 
-      message("অ্যাকাউন্ট তৈরি সফল হয়েছে!");
+      const roles = [];
+      if (buyer) roles.push("buyer");
+      if (seller) roles.push("seller");
+
+      await setDoc(doc(db, "users", result.user.uid), {
+        name,
+        email: result.user.email,
+        roles,
+        createdAt: serverTimestamp()
+      });
+
+      message("অ্যাকাউন্ট তৈরি ও তথ্য সংরক্ষণ সফল হয়েছে!");
     } else {
-      await signInWithEmailAndPassword(auth, email, password);
+      const result = await signInWithEmailAndPassword(auth, email, password);
+      const userRef = doc(db, "users", result.user.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+        const roles = [];
+        if (buyer) roles.push("buyer");
+        if (seller) roles.push("seller");
+        if (roles.length === 0) roles.push("buyer");
+
+        await setDoc(userRef, {
+          name: result.user.displayName || "",
+          email: result.user.email,
+          roles,
+          createdAt: serverTimestamp()
+        });
+      }
+
       message("লগইন সফল হয়েছে!");
 
       setTimeout(() => {
