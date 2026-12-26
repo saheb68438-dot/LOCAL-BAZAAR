@@ -37,6 +37,31 @@ async function loadMyProducts() {
       const detail = document.createElement("small");
       detail.textContent = (data.category || "অন্যান্য") + " • ₹" + Number(data.price || 0).toLocaleString("en-IN");
       card.append(title, detail);
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "seller-edit";
+      editButton.textContent = "দাম পরিবর্তন";
+      editButton.addEventListener("click", async () => {
+        const entered = window.prompt("নতুন দাম লিখুন (₹):", String(data.price || ""));
+        if (entered === null) return;
+        const newPrice = Number(entered.trim());
+        if (!Number.isSafeInteger(newPrice) || newPrice < 1) {
+          notice("সঠিক দাম লিখুন।");
+          return;
+        }
+        editButton.disabled = true;
+        try {
+          await updateDoc(doc(db, "products", item.id), { price: newPrice });
+          notice("পণ্যের দাম সফলভাবে পরিবর্তন হয়েছে।");
+          await loadMyProducts();
+        } catch (error) {
+          notice("দাম পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করুন।");
+        } finally {
+          editButton.disabled = false;
+        }
+      });
+      card.append(editButton);
       target.append(card);
     });
   } catch (error) {
