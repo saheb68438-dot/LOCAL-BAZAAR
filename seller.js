@@ -1,6 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -8,11 +9,12 @@ const firebaseConfig = {
   projectId: "local-bazaar-ab7cc",
   storageBucket: "local-bazaar-ab7cc.firebasestorage.app",
   messagingSenderId: "867662193254",
-  appId: "1:867662193254:web:a0efbbf8a32a7a8ecc43a7"
+  appId: "1:867662193254:web:a0efbbf8a32a7"
 };
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const storage = getStorage(app);
 const $ = id => document.getElementById(id);
 let currentUser = null;
 
@@ -32,11 +34,21 @@ async function loadMyProducts() {
       const data = item.data();
       const card = document.createElement("article");
       card.className = "seller-product";
+      if (data.imageUrl) {
+        const image = document.createElement("img");
+        image.className = "seller-thumb";
+        image.src = data.imageUrl;
+        image.alt = data.name || "পণ্যের ছবি";
+        card.append(image);
+      }
+      const info = document.createElement("div");
+      info.className = "seller-product-info";
       const title = document.createElement("strong");
       title.textContent = data.name || "নাম নেই";
       const detail = document.createElement("small");
       detail.textContent = (data.category || "অন্যান্য") + " • ₹" + Number(data.price || 0).toLocaleString("en-IN");
-      card.append(title, detail);
+      info.append(title, detail);
+      card.append(info);
 
       const editButton = document.createElement("button");
       editButton.type = "button";
@@ -115,15 +127,32 @@ $("productForm").addEventListener("submit", async event => {
   const category = $("productCategory").value;
   const price = Number($("productPrice").value);
   const description = $("productDescription").value.trim();
+  const imageFile = $("productImage").files[0];
   if (!name || !category || !Number.isSafeInteger(price) || price < 1) {
     notice("পণ্যের নাম, ক্যাটাগরি এবং সঠিক দাম দিন।");
+    return;
+  }
+  if (imageFile && !imageFile.type.startsWith("image/")) {
+    notice("শুধু ছবির ফাইল বেছে নিন।");
+    return;
+  }
+  if (imageFile && imageFile.size > 5 * 1024 * 1024) {
+    notice("ছবির সাইজ 5 MB-এর কম হতে হবে।");
     return;
   }
   const button = $("saveProduct");
   button.disabled = true;
   try {
+    let imageUrl = "";
+    if (imageFile) {
+      notice("ছবি আপলোড হচ্ছে…");
+      const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const imageRef = ref(storage, "product-images/" + currentUser.uid + "/" + Date.now() + "-" + safeName);
+      await uploadBytes(imageRef, imageFile, { contentType: imageFile.type });
+      imageUrl = await getDownloadURL(imageRef);
+    }
     await addDoc(collection(db, "products"), {
-      name, category, price, description,
+      name, category, price, description, imageUrl,
       sellerId: currentUser.uid,
       sellerName: currentUser.displayName || "",
       createdAt: serverTimestamp()
@@ -132,7 +161,10 @@ $("productForm").addEventListener("submit", async event => {
     notice("পণ্য সফলভাবে যোগ হয়েছে!");
     await loadMyProducts();
   } catch (error) {
-    notice("পণ্য যোগ হয়নি। Firestore Rules আপডেট ও Publish করতে হবে।");
+    console.error("Product upload failed:", error);
+    notice(error.code === "storage/unauthorized"
+      ? "ছবি আপলোডের অনুমতি নেই। Firebase Storage Rules ঠিক করতে হবে।"
+      : "পণ্য যোগ হয়নি। Firebase Storage চালু আছে কি না এবং Rules পরীক্ষা করুন।");
   } finally {
     button.disabled = false;
   }
