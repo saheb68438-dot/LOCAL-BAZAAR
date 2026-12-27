@@ -20,6 +20,52 @@ let currentUser = null;
 
 function notice(text) { $("sellerNotice").textContent = text; }
 
+
+async function loadMyOrders() {
+  const target = $("myOrders");
+  if (!target) return;
+  target.textContent = "অর্ডার লোড হচ্ছে…";
+  try {
+    const result = await getDocs(query(collection(db, "orders"), where("sellerIds", "array-contains", currentUser.uid)));
+    target.replaceChildren();
+    if (result.empty) {
+      target.textContent = "এখনও কোনো অর্ডার আসেনি।";
+      return;
+    }
+    const orders = result.docs.sort((a, b) => {
+      const at = a.data().createdAt?.toMillis?.() || 0;
+      const bt = b.data().createdAt?.toMillis?.() || 0;
+      return bt - at;
+    });
+    orders.forEach(orderDoc => {
+      const order = orderDoc.data();
+      const card = document.createElement("article");
+      card.className = "seller-product";
+      const info = document.createElement("div");
+      info.className = "seller-product-info";
+      const title = document.createElement("strong");
+      title.textContent = "অর্ডার #" + orderDoc.id.slice(0, 8);
+      const items = document.createElement("small");
+      const myItems = (Array.isArray(order.items) ? order.items : []).filter(item => item.sellerId === currentUser.uid);
+      items.textContent = myItems.map(item => item.name + " ₹" + Number(item.price || 0).toLocaleString("en-IN")).join(" • ");
+      const buyer = document.createElement("small");
+      buyer.textContent = "ক্রেতা: " + String(order.buyerName || "নাম নেই") + " | মোবাইল: " + String(order.buyerPhone || "");
+      const address = document.createElement("small");
+      address.textContent = "ঠিকানা: " + String(order.buyerAddress || "");
+      const status = document.createElement("small");
+      status.textContent = "অবস্থা: " + (order.status === "pending" ? "নতুন অর্ডার" : String(order.status || ""));
+      info.append(title, items, buyer, address, status);
+      card.append(info);
+      target.append(card);
+    });
+  } catch (error) {
+    console.error("Could not load seller orders:", error);
+    target.textContent = error.code === "permission-denied"
+      ? "অর্ডার দেখার অনুমতি নেই। Firestore Rules-এ seller read অনুমতি যোগ করতে হবে।"
+      : "অর্ডার লোড করা যায়নি।";
+  }
+}
+
 async function loadMyProducts() {
   const target = $("myProducts");
   target.textContent = "পণ্য লোড হচ্ছে…";
@@ -141,6 +187,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     await loadMyProducts();
+    await loadMyOrders();
   } catch (error) {
     $("sellerWelcome").textContent = "অ্যাকাউন্টের তথ্য পাওয়া যায়নি। Firestore Rules পরীক্ষা করুন।";
   }
