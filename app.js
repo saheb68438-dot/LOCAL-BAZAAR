@@ -101,7 +101,7 @@ document.querySelectorAll(".category").forEach(button => button.addEventListener
   render();
 }));
 document.querySelector("#search").addEventListener("input", render);
-document.querySelector("#sellerBtn").addEventListener("click", () => { window.location.href = "seller.html"; });
+document.querySelector("#sellerBtn").addEventListener("click", () => { window.location.href = "auth.html?role=seller"; });
 document.querySelector("#langBtn").addEventListener("click", () => toast("বাংলা + English interface"));
 document.querySelector("#locBtn").addEventListener("click", () => {
   if (!navigator.geolocation) {
