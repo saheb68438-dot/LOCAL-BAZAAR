@@ -16,7 +16,8 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 const $ = id => document.getElementById(id);
-let currentUser = null;\nlet currentShopLocation = null;
+let currentUser = null;
+let currentShopLocation = null;
 
 function notice(text) { $("sellerNotice").textContent = text; }
 
@@ -241,6 +242,13 @@ onAuthStateChanged(auth, async user => {
       $("enableSeller").hidden = false;
       return;
     }
+    try {
+      const savedLocation = localStorage.getItem("lbShopLocation_" + currentUser.uid);
+      currentShopLocation = savedLocation ? JSON.parse(savedLocation) : null;
+      if (currentShopLocation && Number.isFinite(currentShopLocation.latitude) && Number.isFinite(currentShopLocation.longitude)) {
+        $("shopLocationStatus").textContent = "দোকানের লোকেশন সেট করা আছে।";
+      }
+    } catch (_) { currentShopLocation = null; }
     notice("আপনি Seller হিসেবে লগইন আছেন। পণ্য যোগ করতে পারবেন।");
     await loadMyProducts();
     await loadMyOrders();
