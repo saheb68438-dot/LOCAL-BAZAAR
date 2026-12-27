@@ -124,6 +124,7 @@ async function loadMyOrders() {
           await updateDoc(doc(db, "orders", orderDoc.id), { status: nextStatus });
           notice("অর্ডারের অবস্থা পরিবর্তন হয়েছে।");
           await loadMyOrders();
+    await loadMyPayoutRequests();
         } catch (error) {
           console.error("Order status update failed:", error);
           notice(error.code === "permission-denied"
@@ -145,6 +146,35 @@ async function loadMyOrders() {
       : "অর্ডার লোড করা যায়নি।";
   }
 }
+
+async function loadMyPayoutRequests() {
+  const target = $("myPayoutRequests");
+  if (!target) return;
+  target.textContent = "অনুরোধ লোড হচ্ছে…";
+  try {
+    const result = await getDocs(query(collection(db, "payoutRequests"), where("sellerUid", "==", currentUser.uid)));
+    target.replaceChildren();
+    if (result.empty) {
+      target.textContent = "এখনও কোনো অনুরোধ করা হয়নি।";
+      return;
+    }
+    result.docs
+      .sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0))
+      .forEach(item => {
+        const data = item.data();
+        const line = document.createElement("p");
+        line.textContent = "অনুরোধ: " + (data.status === "reviewed" ? "অ্যাডমিন পর্যালোচনা করেছেন" : "অপেক্ষমাণ");
+        target.append(line);
+      });
+  } catch (error) {
+    console.error("Payout requests load failed:", error);
+    target.textContent = error.code === "permission-denied"
+      ? "অনুরোধ দেখার অনুমতি নেই। Firestore Rules আপডেট করতে হবে।"
+      : "অনুরোধ লোড করা যায়নি।";
+  }
+}
+
+
 async function loadMyProducts() {
   const target = $("myProducts");
   target.textContent = "পণ্য লোড হচ্ছে…";
@@ -385,5 +415,37 @@ $("productForm").addEventListener("submit", async event => {
     notice("পণ্য যোগ হয়নি। আসল ত্রুটি: " + (error.code || error.message || "অজানা সমস্যা") + "। স্ক্রিনশট পাঠান।");
   } finally {
     button.disabled = false;
+  }
+});
+
+const payoutButton = $("requestPayout");
+if (payoutButton) payoutButton.addEventListener("click", async () => {
+  if (!currentUser) return;
+  payoutButton.disabled = true;
+  try {
+    const existing = await getDocs(query(
+      collection(db, "payoutRequests"),
+      where("sellerUid", "==", currentUser.uid),
+      where("status", "==", "pending")
+    ));
+    if (!existing.empty) {
+      notice("আপনার একটি অনুরোধ আগে থেকেই অপেক্ষমাণ আছে।");
+      return;
+    }
+    await addDoc(collection(db, "payoutRequests"), {
+      sellerUid: currentUser.uid,
+      sellerName: currentUser.displayName || currentUser.email || "বিক্রেতা",
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+    notice("টাকা তোলার অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
+    await loadMyPayoutRequests();
+  } catch (error) {
+    console.error("Payout request failed:", error);
+    notice(error.code === "permission-denied"
+      ? "অনুরোধ জমা দেওয়ার অনুমতি নেই। Firebase Rules আপডেট করতে হবে।"
+      : "অনুরোধ জমা হয়নি: " + (error.code || error.message));
+  } finally {
+    payoutButton.disabled = false;
   }
 });
