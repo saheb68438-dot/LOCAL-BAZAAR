@@ -23,13 +23,13 @@ onAuthStateChanged(auth, user => {
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem("lbCart") || "[]");
-let category = "সব";
+let category = "সব";\nlet buyerLocation = null;
 const grid = document.querySelector("#productGrid");
 
 function render() {
   const q = document.querySelector("#search").value.toLowerCase();
   grid.replaceChildren();
-  products.filter(p => (category === "সব" || p.cat === category) && p.name.toLowerCase().includes(q)).forEach(p => {
+  const visibleProducts = products.filter(p => (category === "সব" || p.cat === category) && p.name.toLowerCase().includes(q));\n  if (buyerLocation) visibleProducts.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));\n  visibleProducts.forEach(p => {
     const el = document.createElement("article");
     el.className = "product";
     const pic = document.createElement("div");
@@ -66,7 +66,7 @@ function render() {
       localStorage.setItem("lbCart", JSON.stringify(cart));
       toast("কার্টে যোগ হয়েছে");
     });
-    info.append(title, price, addButton);
+    info.append(title, price);\n    if (buyerLocation && Number.isFinite(p.distanceKm)) {\n      const distance = document.createElement("small");\n      distance.className = "shop-distance";\n      distance.textContent = "📍 দোকান থেকে দূরত্ব: " + (p.distanceKm < 1 ? Math.round(p.distanceKm * 1000) + " মিটার" : p.distanceKm.toFixed(1) + " কিমি");\n      info.append(distance);\n    }\n    info.append(addButton);
     el.append(pic, info);
     grid.append(el);
   });
@@ -102,7 +102,7 @@ document.querySelector("#locBtn").addEventListener("click", () => {
   );
 });
 
-async function loadMarketplaceProducts() {
+function distanceBetween(from, to) {\n  const rad = value => value * Math.PI / 180;\n  const dLat = rad(to.latitude - from.latitude);\n  const dLon = rad(to.longitude - from.longitude);\n  const lat1 = rad(from.latitude);\n  const lat2 = rad(to.latitude);\n  const value = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;\n  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));\n}\n\nasync function loadMarketplaceProducts() {
   try {
     const snapshot = await getDocs(collection(db, "products"));
     products = snapshot.docs.map(item => {
