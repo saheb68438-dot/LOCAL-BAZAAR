@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, where, doc, updateDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -19,7 +19,8 @@ const statusLabels = {
   pending: "নতুন অর্ডার",
   accepted: "অর্ডার গ্রহণ করা হয়েছে",
   shipped: "পাঠানো হয়েছে",
-  delivered: "ডেলিভারি সম্পন্ন"
+  delivered: "ডেলিভারি সম্পন্ন",
+  cancelled: "অর্ডার বাতিল"
 };
 const statusSteps = ["pending", "accepted", "shipped", "delivered"];
 
@@ -85,6 +86,31 @@ onAuthStateChanged(auth, async user => {
       addText(card, "p", String(order.productName || "পণ্য") + " — ₹" + Number(order.price || 0).toLocaleString("en-IN"));
       addText(card, "strong", "মোট: ₹" + Number(order.price || 0).toLocaleString("en-IN"));
       addText(card, "p", "ডেলিভারি ঠিকানা: " + String(order.buyerAddress || ""));
+      if (["pending", "accepted"].includes(currentStatus)) {
+        const cancelButton = document.createElement("button");
+        cancelButton.type = "button";
+        cancelButton.textContent = "অর্ডার বাতিল করুন";
+        cancelButton.className = "seller-edit";
+        cancelButton.style.marginTop = "10px";
+        cancelButton.addEventListener("click", async () => {
+          if (!window.confirm("আপনি কি এই অর্ডারটি বাতিল করতে চান?")) return;
+          cancelButton.disabled = true;
+          try {
+            await updateDoc(doc(db, "orders", snapshot.id), {
+              status: "cancelled",
+              cancelledAt: new Date()
+            });
+            window.location.reload();
+          } catch (error) {
+            console.error("Order cancellation failed:", error);
+            cancelButton.disabled = false;
+            alert(error.code === "permission-denied"
+              ? "বাতিল করার অনুমতি নেই। Firebase Firestore Rules-এ ক্রেতার নিজের অর্ডার বাতিলের অনুমতি যোগ করতে হবে।"
+              : "অর্ডার বাতিল করা যায়নি। আবার চেষ্টা করুন।");
+          }
+        });
+        card.append(cancelButton);
+      }
       root.append(card);
     });
   } catch (error) {
