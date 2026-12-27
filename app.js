@@ -23,13 +23,16 @@ onAuthStateChanged(auth, user => {
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem("lbCart") || "[]");
-let category = "সব";\nlet buyerLocation = null;
+let category = "সব";
+let buyerLocation = null;
 const grid = document.querySelector("#productGrid");
 
 function render() {
   const q = document.querySelector("#search").value.toLowerCase();
   grid.replaceChildren();
-  const visibleProducts = products.filter(p => (category === "সব" || p.cat === category) && p.name.toLowerCase().includes(q));\n  if (buyerLocation) visibleProducts.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));\n  visibleProducts.forEach(p => {
+  const visibleProducts = products.filter(p => (category === "সব" || p.cat === category) && p.name.toLowerCase().includes(q));
+  if (buyerLocation) visibleProducts.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+  visibleProducts.forEach(p => {
     const el = document.createElement("article");
     el.className = "product";
     const pic = document.createElement("div");
@@ -66,7 +69,14 @@ function render() {
       localStorage.setItem("lbCart", JSON.stringify(cart));
       toast("কার্টে যোগ হয়েছে");
     });
-    info.append(title, price);\n    if (buyerLocation && Number.isFinite(p.distanceKm)) {\n      const distance = document.createElement("small");\n      distance.className = "shop-distance";\n      distance.textContent = "📍 দোকান থেকে দূরত্ব: " + (p.distanceKm < 1 ? Math.round(p.distanceKm * 1000) + " মিটার" : p.distanceKm.toFixed(1) + " কিমি");\n      info.append(distance);\n    }\n    info.append(addButton);
+    info.append(title, price);
+    if (buyerLocation && Number.isFinite(p.distanceKm)) {
+      const distance = document.createElement("small");
+      distance.className = "shop-distance";
+      distance.textContent = "📍 দোকান থেকে দূরত্ব: " + (p.distanceKm < 1 ? Math.round(p.distanceKm * 1000) + " মিটার" : p.distanceKm.toFixed(1) + " কিমি");
+      info.append(distance);
+    }
+    info.append(addButton);
     el.append(pic, info);
     grid.append(el);
   });
@@ -94,15 +104,28 @@ document.querySelector("#locBtn").addEventListener("click", () => {
     return;
   }
   navigator.geolocation.getCurrentPosition(
-    () => {
-      document.querySelector("#locationText").textContent = "লোকেশন পাওয়া গেছে (ডেমো)";
-      toast("লোকেশন অনুমতি দেওয়া হয়েছে");
+    position => {
+      buyerLocation = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      products = products.map(product => ({ ...product, distanceKm: product.shopLocation ? distanceBetween(buyerLocation, product.shopLocation) : null }));
+      document.querySelector("#locationText").textContent = "আপনার কাছের দোকান দেখানো হচ্ছে";
+      render();
+      toast("কাছের দোকানগুলো সাজানো হয়েছে");
     },
     () => toast("লোকেশন অনুমতি পাওয়া যায়নি")
   );
 });
 
-function distanceBetween(from, to) {\n  const rad = value => value * Math.PI / 180;\n  const dLat = rad(to.latitude - from.latitude);\n  const dLon = rad(to.longitude - from.longitude);\n  const lat1 = rad(from.latitude);\n  const lat2 = rad(to.latitude);\n  const value = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;\n  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));\n}\n\nasync function loadMarketplaceProducts() {
+function distanceBetween(from, to) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(to.latitude - from.latitude);
+  const dLon = rad(to.longitude - from.longitude);
+  const lat1 = rad(from.latitude);
+  const lat2 = rad(to.latitude);
+  const value = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
+
+async function loadMarketplaceProducts() {
   try {
     const snapshot = await getDocs(collection(db, "products"));
     products = snapshot.docs.map(item => {
