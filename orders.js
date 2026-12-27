@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, getDocs, query, where, orderBy } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -61,10 +61,8 @@ onAuthStateChanged(auth, async user => {
       addText(card, "h2", "অর্ডার #" + snapshot.id.slice(0,8));
       addText(card, "p", "অবস্থা: " + (order.status === "pending" ? "নতুন অর্ডার" : order.status));
       addText(card, "p", "পেমেন্ট: পণ্য হাতে পেয়ে টাকা (COD)");
-      (Array.isArray(order.items) ? order.items : []).forEach(item => {
-        addText(card, "p", String(item.name || "পণ্য") + " — ₹" + Number(item.price || 0).toLocaleString("en-IN"));
-      });
-      addText(card, "strong", "মোট: ₹" + Number(order.total || 0).toLocaleString("en-IN"));
+      addText(card, "p", String(order.productName || "পণ্য") + " — ₹" + Number(order.price || 0).toLocaleString("en-IN"));
+      addText(card, "strong", "মোট: ₹" + Number(order.price || 0).toLocaleString("en-IN"));
       addText(card, "p", "ডেলিভারি ঠিকানা: " + String(order.buyerAddress || ""));
       root.append(card);
     });
