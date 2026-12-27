@@ -336,6 +336,7 @@ $("productForm").addEventListener("submit", async event => {
       name, category, price, description, imageUrl,
       sellerId: currentUser.uid,
       sellerName: currentUser.displayName || "",
+      ...(currentShopLocation ? { shopLocation: currentShopLocation } : {}),
       createdAt: serverTimestamp()
     });
     $("productForm").reset();
