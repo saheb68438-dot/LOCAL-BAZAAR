@@ -28,11 +28,25 @@ async function loadMyOrders() {
   try {
     const result = await getDocs(query(collection(db, "orders"), where("sellerId", "==", currentUser.uid)));
     target.replaceChildren();
+    const orders = result.docs.sort((a, b) => {
+      const at = a.data().createdAt?.toMillis?.() || 0;
+      const bt = b.data().createdAt?.toMillis?.() || 0;
+      return bt - at;
+    });
+    const totalOrders = orders.length;
+    const newOrders = orders.filter(item => item.data().status === "pending").length;
+    const totalSales = orders
+      .filter(item => item.data().status === "delivered")
+      .reduce((sum, item) => sum + Number(item.data().price || 0), 0);
+    $("statTotalOrders").textContent = totalOrders.toLocaleString("bn-IN");
+    $("statNewOrders").textContent = newOrders.toLocaleString("bn-IN");
+    $("statTotalSales").textContent = "₹" + totalSales.toLocaleString("en-IN");
     if (result.empty) {
       target.textContent = "এখনও কোনো অর্ডার আসেনি।";
       return;
     }
-    const orders = result.docs.sort((a, b) => {
+    const sortedOrders = orders;
+    sortedOrders.forEach(orderDoc => {
       const at = a.data().createdAt?.toMillis?.() || 0;
       const bt = b.data().createdAt?.toMillis?.() || 0;
       return bt - at;
