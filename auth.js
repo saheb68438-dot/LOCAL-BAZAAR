@@ -4,7 +4,9 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  updateProfile
+  updateProfile,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
@@ -156,3 +158,27 @@ $("#authForm").addEventListener("submit", async event => {
 });
 
 update();
+
+
+onAuthStateChanged(auth, user => {
+  if (!user) return;
+  const form = $("#authForm");
+  const tabs = document.querySelector(".tabs");
+  const method = document.querySelector(".method");
+  $("#heading").textContent = "আপনার অ্যাকাউন্ট";
+  $(".sub").textContent = user.displayName || user.email || "আপনি লগইন করেছেন";
+  form.style.display = "none";
+  tabs.style.display = "none";
+  method.style.display = "none";
+  const card = document.querySelector(".auth-card");
+  if (!$("#accountInfo")) {
+    const info = document.createElement("div");
+    info.id = "accountInfo";
+    info.innerHTML = '<p>আপনি সফলভাবে লগইন করেছেন।</p><button class="submit" id="logoutBtn" type="button">লগআউট</button>';
+    card.append(info);
+    $("#logoutBtn").addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.reload();
+    });
+  }
+});
