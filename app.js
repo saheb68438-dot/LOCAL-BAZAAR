@@ -75,6 +75,11 @@ function render() {
       distance.className = "shop-distance";
       distance.textContent = "📍 দোকান থেকে দূরত্ব: " + (p.distanceKm < 1 ? Math.round(p.distanceKm * 1000) + " মিটার" : p.distanceKm.toFixed(1) + " কিমি");
       info.append(distance);
+    } else if (buyerLocation) {
+      const missingLocation = document.createElement("small");
+      missingLocation.className = "shop-distance";
+      missingLocation.textContent = "📍 দোকানের লোকেশন দেওয়া হয়নি";
+      info.append(missingLocation);
     }
     info.append(addButton);
     el.append(pic, info);
