@@ -70,6 +70,13 @@ onAuthStateChanged(auth, async user => {
       addText(card, "h2", "অর্ডার #" + snapshot.id.slice(0,8));
       const currentStatus = [...statusSteps, "cancelled"].includes(order.status) ? order.status : "pending";
       addText(card, "p", "অবস্থা: " + statusLabels[currentStatus]);
+      if (currentStatus === "delivered") {
+        const deliveredNote = document.createElement("div");
+        deliveredNote.textContent = "🎉 আপনার অর্ডারটি সফলভাবে ডেলিভারি সম্পন্ন হয়েছে। LOCAL BAZAAR থেকে কেনাকাটার জন্য ধন্যবাদ!";
+        deliveredNote.setAttribute("role", "status");
+        deliveredNote.style.cssText = "margin:12px 0;padding:14px;border:1px solid #a7d9b1;border-radius:12px;background:#effaf1;color:#176b2c;font-weight:700;line-height:1.6";
+        card.append(deliveredNote);
+      }
       const progress = document.createElement("ol");
       progress.className = "order-progress";
       progress.style.paddingLeft = "22px";
