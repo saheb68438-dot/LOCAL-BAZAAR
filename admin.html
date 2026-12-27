@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#d71920">
+  <title>Admin Panel | LOCAL BAZAAR</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f6fa;color:#202536;font-family:Arial,sans-serif}
+    header{background:#fff;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px #18233a12}
+    .brand{font-weight:800;color:#d71920;text-decoration:none;font-size:19px}.back{color:#333;text-decoration:none}
+    main{max-width:1100px;margin:26px auto;padding:0 16px 50px}.eyebrow{color:#d71920;font-size:12px;font-weight:800;letter-spacing:1px}
+    h1{margin:6px 0 20px;font-size:28px}.notice{background:#fff;border-radius:12px;padding:14px;margin:12px 0;color:#444}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+    .stat,.panel{background:#fff;border-radius:14px;padding:18px;box-shadow:0 3px 14px #18233a0b}
+    .stat small{display:block;color:#687084}.stat strong{display:block;font-size:28px;margin-top:8px;color:#d71920}
+    .panel{margin:16px 0}.panel h2{font-size:19px;margin:0 0 14px}
+    .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:600px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #edf0f4;font-size:14px;vertical-align:middle}th{color:#667085;background:#fafbfc}
+    button,select{font:inherit;border:1px solid #d8dce5;border-radius:8px;padding:8px;background:#fff}
+    button{cursor:pointer}button:disabled{opacity:.5;cursor:wait}.danger{color:#b42318;border-color:#f1b7b2}
+    .empty{color:#778096;padding:12px 0}.muted{color:#6b7280;font-size:13px}
+    @media(max-width:600px){.stats{grid-template-columns:1fr}.stat{padding:14px}h1{font-size:23px}}
+  </style>
+</head>
+<body>
+<header><a class="brand" href="index.html">LOCAL BAZAAR · ADMIN</a><a class="back" href="index.html">← হোম</a></header>
+<main>
+  <p class="eyebrow">ADMINISTRATION</p>
+  <h1>অ্যাডমিন ড্যাশবোর্ড</h1>
+  <div id="adminNotice" class="notice" role="status">অ্যাকাউন্ট যাচাই হচ্ছে…</div>
+  <section id="dashboard" hidden>
+    <div class="stats">
+      <div class="stat"><small>মোট বিক্রেতা</small><strong id="sellerCount">—</strong></div>
+      <div class="stat"><small>মোট পণ্য</small><strong id="productCount">—</strong></div>
+      <div class="stat"><small>মোট অর্ডার</small><strong id="orderCount">—</strong></div>
+    </div>
+    <section class="panel"><h2>সব অর্ডার</h2><div id="ordersArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
+    <section class="panel"><h2>বিক্রেতাদের তালিকা</h2><div id="sellersArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
+    <section class="panel"><h2>সব পণ্য</h2><div id="productsArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
+    <p class="muted">অ্যাডমিনের কাজগুলো Firestore Security Rules দ্বারা যাচাই করা হয়।</p>
+  </section>
+</main>
+<script type="module" src="admin.js?v=1"></script>
+</body>
+</html>
