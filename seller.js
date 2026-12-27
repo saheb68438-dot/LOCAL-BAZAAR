@@ -233,6 +233,7 @@ onAuthStateChanged(auth, async user => {
       $("enableSeller").hidden = false;
       return;
     }
+    notice("আপনি Seller হিসেবে লগইন আছেন। পণ্য যোগ করতে পারবেন।");
     await loadMyProducts();
     await loadMyOrders();
   } catch (error) {
