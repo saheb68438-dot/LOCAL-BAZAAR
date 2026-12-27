@@ -1,5 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -11,6 +12,14 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
+
+const accountLink = document.querySelector('.bottom a[href="auth.html"]');
+onAuthStateChanged(auth, user => {
+  if (!accountLink) return;
+  const label = accountLink.querySelector("small");
+  if (label) label.textContent = user ? "আমার অ্যাকাউন্ট" : "Account";
+});
 
 let products = [];
 let cart = JSON.parse(localStorage.getItem("lbCart") || "[]");
