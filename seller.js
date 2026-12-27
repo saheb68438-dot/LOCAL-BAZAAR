@@ -362,9 +362,7 @@ $("productForm").addEventListener("submit", async event => {
     await loadMyProducts();
   } catch (error) {
     console.error("Product upload failed:", error);
-    notice(error.code === "storage/unauthorized"
-      ? "ছবি আপলোডের অনুমতি নেই। Firebase Storage Rules ঠিক করতে হবে।"
-      : "পণ্য যোগ হয়নি। Firebase Storage চালু আছে কি না এবং Rules পরীক্ষা করুন।");
+    notice("পণ্য যোগ হয়নি। আসল ত্রুটি: " + (error.code || error.message || "অজানা সমস্যা") + "। স্ক্রিনশট পাঠান।");
   } finally {
     button.disabled = false;
   }
