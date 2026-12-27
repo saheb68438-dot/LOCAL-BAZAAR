@@ -12,7 +12,6 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-const demoProducts = [];
 let products = [];
 let cart = JSON.parse(localStorage.getItem("lbCart") || "[]");
 let category = "সব";
@@ -56,7 +55,6 @@ function render() {
     addButton.addEventListener("click", () => {
       cart.push({ id: p.id, name: p.name, price: p.price });
       localStorage.setItem("lbCart", JSON.stringify(cart));
-      document.querySelector("#menuCartCount").textContent = cart.length;
       toast("কার্টে যোগ হয়েছে");
     });
     info.append(title, price, addButton);
@@ -79,14 +77,6 @@ document.querySelectorAll(".category").forEach(button => button.addEventListener
   render();
 }));
 document.querySelector("#search").addEventListener("input", render);
-document.querySelector("#menuBtn").addEventListener("click", () => {
-  const panel = document.querySelector("#menuPanel");
-  panel.hidden = !panel.hidden;
-  document.querySelector("#menuBtn").setAttribute("aria-expanded", String(!panel.hidden));
-});
-document.querySelector("#menuCartBtn").addEventListener("click", () => {
-  window.location.href = "cart.html";
-});
 document.querySelector("#sellerBtn").addEventListener("click", () => { window.location.href = "seller.html"; });
 document.querySelector("#langBtn").addEventListener("click", () => toast("বাংলা + English interface"));
 document.querySelector("#locBtn").addEventListener("click", () => {
@@ -125,6 +115,5 @@ async function loadMarketplaceProducts() {
   }
 }
 
-document.querySelector("#menuCartCount").textContent = cart.length;
 render();
 loadMarketplaceProducts();
