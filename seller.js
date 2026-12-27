@@ -53,7 +53,8 @@ async function loadMyOrders() {
         pending: "নতুন অর্ডার",
         accepted: "অর্ডার গ্রহণ করা হয়েছে",
         shipped: "পাঠানো হয়েছে",
-        delivered: "ডেলিভারি সম্পন্ন"
+        delivered: "ডেলিভারি সম্পন্ন",
+        cancelled: "অর্ডার বাতিল"
       };
       const status = document.createElement("small");
       status.textContent = "অবস্থা: " + (statusLabels[order.status] || String(order.status || ""));
@@ -72,7 +73,8 @@ async function loadMyOrders() {
         ["pending", "নতুন অর্ডার"],
         ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
         ["shipped", "পাঠানো হয়েছে"],
-        ["delivered", "ডেলিভারি সম্পন্ন"]
+        ["delivered", "ডেলিভারি সম্পন্ন"],
+        ["cancelled", "অর্ডার বাতিল"]
       ].forEach(([value, label]) => {
         const option = document.createElement("option");
         option.value = value;
@@ -80,6 +82,9 @@ async function loadMyOrders() {
         statusSelect.append(option);
       });
       statusSelect.value = statusLabels[order.status] ? order.status : "pending";
+      if (order.status === "cancelled") {
+        statusSelect.disabled = true;
+      }
       statusSelect.addEventListener("change", async () => {
         const nextStatus = statusSelect.value;
         statusSelect.disabled = true;
