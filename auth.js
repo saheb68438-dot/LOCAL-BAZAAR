@@ -186,10 +186,25 @@ onAuthStateChanged(auth, user => {
 
   info.replaceChildren();
   const status = document.createElement("p");
+  const isAdmin = (user.email || "").toLowerCase() === "saheb68438@gmail.com";
   status.textContent = user.emailVerified
     ? "আপনার ইমেল ভেরিফাই করা আছে।"
-    : "আপনার ইমেল এখনো ভেরিফাই হয়নি। Admin Dashboard খুলতে ইমেল ভেরিফাই করুন।";
+    : "আপনার ইমেল এখনো ভেরিফাই হয়নি। ইমেল ভেরিফাই করলে অ্যাকাউন্ট ব্যবহার করতে পারবেন।";
   info.append(status);
+
+  function addAdminDashboardLink() {
+    if (!isAdmin || !user.emailVerified || $("#adminDashboardLink")) return;
+    const adminLink = document.createElement("a");
+    adminLink.id = "adminDashboardLink";
+    adminLink.className = "submit";
+    adminLink.href = "admin.html";
+    adminLink.textContent = "Admin Dashboard";
+    adminLink.style.display = "block";
+    adminLink.style.textAlign = "center";
+    adminLink.style.textDecoration = "none";
+    info.append(adminLink);
+  }
+  addAdminDashboardLink();
 
   if (!user.emailVerified) {
     const verifyBtn = document.createElement("button");
@@ -219,9 +234,10 @@ onAuthStateChanged(auth, user => {
       try {
         await reload(auth.currentUser);
         if (auth.currentUser.emailVerified) {
-          status.textContent = "ইমেল ভেরিফিকেশন সফল হয়েছে। এখন Admin Dashboard খুলুন।";
+          status.textContent = "ইমেল ভেরিফিকেশন সফল হয়েছে।";
           verifyBtn.remove();
           refreshBtn.remove();
+          addAdminDashboardLink();
         } else {
           status.textContent = "এখনো ভেরিফিকেশন পাওয়া যায়নি। Gmail-এর লিংকে চাপ দিয়েছেন কি না দেখুন।";
         }
