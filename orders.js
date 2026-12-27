@@ -68,7 +68,7 @@ onAuthStateChanged(auth, async user => {
       const card = document.createElement("article");
       card.className = "cart-item";
       addText(card, "h2", "অর্ডার #" + snapshot.id.slice(0,8));
-      const currentStatus = statusSteps.includes(order.status) ? order.status : "pending";
+      const currentStatus = [...statusSteps, "cancelled"].includes(order.status) ? order.status : "pending";
       addText(card, "p", "অবস্থা: " + statusLabels[currentStatus]);
       const progress = document.createElement("ol");
       progress.className = "order-progress";
