@@ -54,7 +54,7 @@ async function loadMyOrders() {
         accepted: "অর্ডার গ্রহণ করা হয়েছে",
         shipped: "পাঠানো হয়েছে",
         delivered: "ডেলিভারি সম্পন্ন",
-        cancelled: "অর্ডার বাতিল"
+        cancelled: "ক্রেতা অর্ডার বাতিল করেছেন"
       };
       const status = document.createElement("small");
       status.textContent = "অবস্থা: " + (statusLabels[order.status] || String(order.status || ""));
@@ -74,7 +74,7 @@ async function loadMyOrders() {
         ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
         ["shipped", "পাঠানো হয়েছে"],
         ["delivered", "ডেলিভারি সম্পন্ন"],
-        ["cancelled", "অর্ডার বাতিল"]
+        ["cancelled", "ক্রেতা অর্ডার বাতিল করেছেন"]
       ].forEach(([value, label]) => {
         const option = document.createElement("option");
         option.value = value;
