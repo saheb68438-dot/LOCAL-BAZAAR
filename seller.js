@@ -60,6 +60,14 @@ async function loadMyOrders() {
       const statusSelect = document.createElement("select");
       statusSelect.className = "seller-edit";
       statusSelect.setAttribute("aria-label", "অর্ডারের অবস্থা পরিবর্তন");
+      statusSelect.style.display = "block";
+      statusSelect.style.width = "100%";
+      statusSelect.style.marginTop = "8px";
+      statusSelect.style.padding = "12px";
+      statusSelect.style.border = "1px solid #d71920";
+      statusSelect.style.borderRadius = "10px";
+      statusSelect.style.background = "#fff";
+      statusSelect.style.color = "#222";
       [
         ["pending", "নতুন অর্ডার"],
         ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
