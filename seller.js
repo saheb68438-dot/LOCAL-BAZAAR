@@ -49,10 +49,48 @@ async function loadMyOrders() {
       buyer.textContent = "ক্রেতা: " + String(order.buyerName || "নাম নেই") + " | মোবাইল: " + String(order.buyerPhone || "");
       const address = document.createElement("small");
       address.textContent = "ঠিকানা: " + String(order.buyerAddress || "");
+      const statusLabels = {
+        pending: "নতুন অর্ডার",
+        accepted: "অর্ডার গ্রহণ করা হয়েছে",
+        shipped: "পাঠানো হয়েছে",
+        delivered: "ডেলিভারি সম্পন্ন"
+      };
       const status = document.createElement("small");
-      status.textContent = "অবস্থা: " + (order.status === "pending" ? "নতুন অর্ডার" : String(order.status || ""));
+      status.textContent = "অবস্থা: " + (statusLabels[order.status] || String(order.status || ""));
+      const statusSelect = document.createElement("select");
+      statusSelect.className = "seller-edit";
+      statusSelect.setAttribute("aria-label", "অর্ডারের অবস্থা পরিবর্তন");
+      [
+        ["pending", "নতুন অর্ডার"],
+        ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
+        ["shipped", "পাঠানো হয়েছে"],
+        ["delivered", "ডেলিভারি সম্পন্ন"]
+      ].forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        statusSelect.append(option);
+      });
+      statusSelect.value = statusLabels[order.status] ? order.status : "pending";
+      statusSelect.addEventListener("change", async () => {
+        const nextStatus = statusSelect.value;
+        statusSelect.disabled = true;
+        try {
+          await updateDoc(doc(db, "orders", orderDoc.id), { status: nextStatus });
+          notice("অর্ডারের অবস্থা পরিবর্তন হয়েছে।");
+          await loadMyOrders();
+        } catch (error) {
+          console.error("Order status update failed:", error);
+          notice(error.code === "permission-denied"
+            ? "অবস্থা বদলানোর অনুমতি নেই। Firestore Rules আপডেট করতে হবে।"
+            : "অর্ডারের অবস্থা পরিবর্তন করা যায়নি।");
+          statusSelect.value = order.status || "pending";
+        } finally {
+          statusSelect.disabled = false;
+        }
+      });
       info.append(title, buyer, address, status);
-      card.append(info);
+      card.append(info, statusSelect);
       target.append(card);
     });
   } catch (error) {
