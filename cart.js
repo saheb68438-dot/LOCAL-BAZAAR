@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -111,44 +111,42 @@ checkoutForm.addEventListener("submit", async event => {
   placeButton.disabled = true;
   placeButton.textContent = "অর্ডার জমা হচ্ছে…";
   try {
-    const items = [];
-    const sellerIds = new Set();
+    const batch = writeBatch(db);
+    const orderGroupId = doc(collection(db, "orders")).id;
     let total = 0;
+    const orderDocs = [];
     for (const cartItem of cart) {
       if (!cartItem.id) throw new Error("কার্টের একটি পণ্যের তথ্য পাওয়া যায়নি। সেটি সরিয়ে আবার যোগ করুন।");
       const productSnap = await getDoc(doc(db, "products", String(cartItem.id)));
       if (!productSnap.exists()) throw new Error("কার্টের একটি পণ্য আর পাওয়া যাচ্ছে না। কার্ট থেকে সরিয়ে দিন।");
       const product = productSnap.data();
       const price = Number(product.price);
-      if (!Number.isSafeInteger(price) || price < 1) throw new Error("একটি পণ্যের দাম সঠিক নয়।");
-      if (product.sellerId) sellerIds.add(product.sellerId);
-      items.push({
+      if (!Number.isSafeInteger(price) || price < 1 || !product.sellerId) throw new Error("একটি পণ্যের দাম বা বিক্রেতার তথ্য সঠিক নয়।");
+      const orderRef = doc(collection(db, "orders"));
+      batch.set(orderRef, {
+        orderGroupId,
+        buyerUid: user.uid,
+        buyerName,
+        buyerPhone,
+        buyerAddress,
         productId: productSnap.id,
-        name: String(product.name || "পণ্য"),
+        productName: String(product.name || "পণ্য"),
         price,
-        sellerId: String(product.sellerId || ""),
-        sellerName: String(product.sellerName || "")
+        sellerId: String(product.sellerId),
+        sellerName: String(product.sellerName || ""),
+        paymentMethod: "COD",
+        status: "pending",
+        createdAt: serverTimestamp()
       });
+      orderDocs.push(orderRef.id);
       total += price;
     }
-    if (!sellerIds.size) throw new Error("বিক্রেতার তথ্য পাওয়া যায়নি; এখন এই পণ্য অর্ডার করা যাচ্ছে না।");
-    const orderRef = await addDoc(collection(db, "orders"), {
-      buyerUid: user.uid,
-      buyerName,
-      buyerPhone,
-      buyerAddress,
-      items,
-      sellerIds: Array.from(sellerIds),
-      total,
-      paymentMethod: "COD",
-      status: "pending",
-      createdAt: serverTimestamp()
-    });
+    await batch.commit();
     localStorage.removeItem("lbCart");
     checkoutForm.reset();
     document.querySelector("#buyerName").value = user.displayName || buyerName;
     renderCart();
-    notice.textContent = "অর্ডার সফলভাবে জমা হয়েছে! অর্ডার নম্বর: " + orderRef.id;
+    notice.textContent = "অর্ডার সফলভাবে জমা হয়েছে! মোট " + orderDocs.length + "টি পণ্য।";
     window.location.href = "orders.html";
   } catch (error) {
     console.error("Order placement failed:", error);
