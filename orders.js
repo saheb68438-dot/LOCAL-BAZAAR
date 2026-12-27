@@ -15,6 +15,14 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const root = document.querySelector("#ordersList");
 
+const statusLabels = {
+  pending: "নতুন অর্ডার",
+  accepted: "অর্ডার গ্রহণ করা হয়েছে",
+  shipped: "পাঠানো হয়েছে",
+  delivered: "ডেলিভারি সম্পন্ন"
+};
+const statusSteps = ["pending", "accepted", "shipped", "delivered"];
+
 function addText(parent, tag, value, className) {
   const node = document.createElement(tag);
   node.textContent = value;
@@ -59,7 +67,20 @@ onAuthStateChanged(auth, async user => {
       const card = document.createElement("article");
       card.className = "cart-item";
       addText(card, "h2", "অর্ডার #" + snapshot.id.slice(0,8));
-      addText(card, "p", "অবস্থা: " + (order.status === "pending" ? "নতুন অর্ডার" : order.status));
+      const currentStatus = statusSteps.includes(order.status) ? order.status : "pending";
+      addText(card, "p", "অবস্থা: " + statusLabels[currentStatus]);
+      const progress = document.createElement("ol");
+      progress.className = "order-progress";
+      progress.style.paddingLeft = "22px";
+      progress.style.lineHeight = "1.9";
+      const currentIndex = statusSteps.indexOf(currentStatus);
+      statusSteps.forEach((step, index) => {
+        const item = document.createElement("li");
+        item.textContent = statusLabels[step] + (index < currentIndex ? " ✓" : index === currentIndex ? " ← এখন" : "");
+        if (index <= currentIndex) item.style.fontWeight = "700";
+        progress.append(item);
+      });
+      card.append(progress);
       addText(card, "p", "পেমেন্ট: পণ্য হাতে পেয়ে টাকা (COD)");
       addText(card, "p", String(order.productName || "পণ্য") + " — ₹" + Number(order.price || 0).toLocaleString("en-IN"));
       addText(card, "strong", "মোট: ₹" + Number(order.price || 0).toLocaleString("en-IN"));
@@ -70,6 +91,6 @@ onAuthStateChanged(auth, async user => {
     console.error("Could not load orders:", error);
     renderEmpty(error.code === "permission-denied"
       ? "অর্ডার দেখার অনুমতি নেই। Firestore Rules-এ orders read অনুমতি যোগ করতে হবে।"
-      : "অর্ডার লোড করা যায়নি। আবার চেষ্টা করুন।");
+      : "অর্ডার লোড করা যায়নি। আবার চেষ্টা করুন।");
   }
 });
