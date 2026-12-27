@@ -6,7 +6,9 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   onAuthStateChanged,
-  signOut
+  signOut,
+  sendEmailVerification,
+  reload
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
@@ -168,21 +170,77 @@ onAuthStateChanged(auth, user => {
   if (!user) return;
   const form = $("#authForm");
   const tabs = document.querySelector(".tabs");
-  const method = document.querySelector(".method");
+  const methodSection = document.querySelector(".method");
   $("#heading").textContent = "আপনার অ্যাকাউন্ট";
   $(".sub").textContent = user.displayName || user.email || "আপনি লগইন করেছেন";
   form.style.display = "none";
   tabs.style.display = "none";
-  method.style.display = "none";
+  methodSection.style.display = "none";
   const card = document.querySelector(".auth-card");
-  if (!$("#accountInfo")) {
-    const info = document.createElement("div");
+  let info = $("#accountInfo");
+  if (!info) {
+    info = document.createElement("div");
     info.id = "accountInfo";
-    info.innerHTML = '<p>আপনি সফলভাবে লগইন করেছেন।</p><button class="submit" id="logoutBtn" type="button">লগআউট</button>';
     card.append(info);
-    $("#logoutBtn").addEventListener("click", async () => {
-      await signOut(auth);
-      window.location.reload();
-    });
   }
+
+  info.replaceChildren();
+  const status = document.createElement("p");
+  status.textContent = user.emailVerified
+    ? "আপনার ইমেল ভেরিফাই করা আছে।"
+    : "আপনার ইমেল এখনো ভেরিফাই হয়নি। Admin Dashboard খুলতে ইমেল ভেরিফাই করুন।";
+  info.append(status);
+
+  if (!user.emailVerified) {
+    const verifyBtn = document.createElement("button");
+    verifyBtn.className = "submit";
+    verifyBtn.id = "verifyEmailBtn";
+    verifyBtn.type = "button";
+    verifyBtn.textContent = "ভেরিফিকেশন ইমেল পাঠান";
+    verifyBtn.addEventListener("click", async () => {
+      verifyBtn.disabled = true;
+      try {
+        await sendEmailVerification(auth.currentUser);
+        status.textContent = "ভেরিফিকেশন ইমেল পাঠানো হয়েছে। Gmail-এর Inbox বা Spam ফোল্ডার দেখে লিংকে চাপ দিন।";
+      } catch (error) {
+        status.textContent = "ইমেল পাঠানো যায়নি: " + (error.code || error.message);
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    });
+    info.append(verifyBtn);
+
+    const refreshBtn = document.createElement("button");
+    refreshBtn.className = "submit";
+    refreshBtn.type = "button";
+    refreshBtn.textContent = "ভেরিফাই করেছি — আবার পরীক্ষা করুন";
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      try {
+        await reload(auth.currentUser);
+        if (auth.currentUser.emailVerified) {
+          status.textContent = "ইমেল ভেরিফিকেশন সফল হয়েছে। এখন Admin Dashboard খুলুন।";
+          verifyBtn.remove();
+          refreshBtn.remove();
+        } else {
+          status.textContent = "এখনো ভেরিফিকেশন পাওয়া যায়নি। Gmail-এর লিংকে চাপ দিয়েছেন কি না দেখুন।";
+        }
+      } catch (error) {
+        status.textContent = "পরীক্ষা করা যায়নি: " + (error.code || error.message);
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    });
+    info.append(refreshBtn);
+  }
+
+  const logoutBtn = document.createElement("button");
+  logoutBtn.className = "submit";
+  logoutBtn.type = "button";
+  logoutBtn.textContent = "লগআউট";
+  logoutBtn.addEventListener("click", async () => {
+    await signOut(auth);
+    window.location.reload();
+  });
+  info.append(logoutBtn);
 });
