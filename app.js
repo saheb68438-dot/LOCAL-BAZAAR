@@ -138,6 +138,7 @@ async function loadMarketplaceProducts() {
         cat: String(data.category || "অন্যান্য"),
         price: Number(data.price || 0),
         imageUrl: typeof data.imageUrl === "string" ? data.imageUrl : "",
+        shopLocation: data.shopLocation && Number.isFinite(data.shopLocation.latitude) && Number.isFinite(data.shopLocation.longitude) ? data.shopLocation : null,
         emoji: "🛍️"
       };
     });
