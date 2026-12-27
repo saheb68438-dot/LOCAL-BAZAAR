@@ -226,12 +226,15 @@ async function loadMyProducts() {
   }
 }
 
+if ($("sellerWelcome")) $("sellerWelcome").textContent = "লগইন যাচাই হচ্ছে…";
+
 onAuthStateChanged(auth, async user => {
   if (!user) {
     window.location.href = "auth.html";
     return;
   }
   currentUser = user;
+  $("sellerWelcome").textContent = "স্বাগতম, " + (user.displayName || user.email || "বিক্রেতা");
   try {
     const userSnap = await getDoc(doc(db, "users", user.uid));
     const roles = userSnap.exists() ? (userSnap.data().roles || []) : [];
@@ -253,8 +256,15 @@ onAuthStateChanged(auth, async user => {
     await loadMyProducts();
     await loadMyOrders();
   } catch (error) {
-    $("sellerWelcome").textContent = "অ্যাকাউন্টের তথ্য পাওয়া যায়নি। Firestore Rules পরীক্ষা করুন।";
+    console.error("Seller account load failed:", error);
+    $("sellerWelcome").textContent = error.code === "permission-denied"
+      ? "লগইন হয়েছে, কিন্তু অ্যাকাউন্টের তথ্য পড়ার অনুমতি নেই। Firestore Rules পরীক্ষা করতে হবে।"
+      : "লগইন হয়েছে, কিন্তু অ্যাকাউন্টের তথ্য লোড হয়নি। আবার চেষ্টা করুন।";
+    notice("অ্যাকাউন্ট লোড সমস্যা: " + (error.code || error.message || "অজানা সমস্যা"));
   }
+}, error => {
+  console.error("Seller authentication failed:", error);
+  $("sellerWelcome").textContent = "লগইন যাচাই করা যায়নি: " + (error.code || error.message || "অজানা সমস্যা");
 });
 
 $("enableSeller").addEventListener("click", async () => {
