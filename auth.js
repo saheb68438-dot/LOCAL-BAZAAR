@@ -36,6 +36,10 @@ const $ = s => document.querySelector(s);
 let mode = "register";
 let method = "email";
 
+if (new URLSearchParams(window.location.search).get("role") === "seller") {
+  $("#seller").checked = true;
+}
+
 function update() {
   $("#heading").textContent = mode === "register"
     ? "অ্যাকাউন্ট তৈরি করুন" : "লগইন করুন";
