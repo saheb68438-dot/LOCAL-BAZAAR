@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, doc, updateDoc, deleteDoc
+  getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -51,10 +51,11 @@ function empty(text) {
 
 async function loadDashboard() {
   message("ড্যাশবোর্ডের তথ্য লোড হচ্ছে…");
-  const [usersSnap, productsSnap, ordersSnap] = await Promise.all([
+  const [usersSnap, productsSnap, ordersSnap, payoutSnap] = await Promise.all([
     getDocs(collection(db, "users")),
     getDocs(collection(db, "products")),
-    getDocs(collection(db, "orders"))
+    getDocs(collection(db, "orders")),
+    getDocs(collection(db, "payoutRequests"))
   ]);
 
   const sellers = usersSnap.docs.filter(item => (item.data().roles || []).includes("seller"));
@@ -139,6 +140,44 @@ async function loadDashboard() {
     row.append(action);
     return row;
   });
+
+  const payoutRows = payoutSnap.docs
+    .sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0))
+    .map(item => {
+      const data = item.data();
+      const row = document.createElement("tr");
+      cell(row, data.sellerName || "বিক্রেতা");
+      cell(row, item.id.slice(0, 8));
+      cell(row, data.status === "reviewed" ? "পর্যালোচনা সম্পন্ন" : "অপেক্ষমাণ");
+      const action = document.createElement("td");
+      if (data.status !== "reviewed") {
+        const button = document.createElement("button");
+        button.textContent = "পর্যালোচনা সম্পন্ন";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await updateDoc(doc(db, "payoutRequests", item.id), {
+              status: "reviewed",
+              reviewedAt: serverTimestamp()
+            });
+            message("অনুরোধটি পর্যালোচনা সম্পন্ন হিসেবে চিহ্নিত হয়েছে। এটি টাকা পাঠানোর নিশ্চয়তা নয়।");
+            await loadDashboard();
+          } catch (error) {
+            message("অনুরোধ আপডেট হয়নি: " + (error.code || error.message));
+            button.disabled = false;
+          }
+        });
+        action.append(button);
+      } else {
+        action.textContent = "—";
+      }
+      row.append(action);
+      return row;
+    });
+  $("payoutRequestsArea").replaceChildren(payoutRows.length
+    ? table(["বিক্রেতা", "অনুরোধ", "অবস্থা", "কাজ"], payoutRows)
+    : empty("এখনো কোনো টাকা তোলার অনুরোধ নেই।"));
+
   $("productsArea").replaceChildren(productRows.length
     ? table(["পণ্যের নাম", "ক্যাটাগরি", "বিক্রেতা", "দাম", "কাজ"], productRows)
     : empty("এখনো কোনো পণ্য নেই।"));
