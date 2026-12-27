@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const firebaseConfig = {
@@ -50,6 +50,30 @@ async function loadMyProducts() {
       info.append(title, detail);
       card.append(info);
 
+      const renameButton = document.createElement("button");
+      renameButton.type = "button";
+      renameButton.className = "seller-edit";
+      renameButton.textContent = "নাম পরিবর্তন";
+      renameButton.addEventListener("click", async () => {
+        const entered = window.prompt("নতুন পণ্যের নাম লিখুন:", data.name || "");
+        if (entered === null) return;
+        const newName = entered.trim();
+        if (!newName || newName.length > 80) {
+          notice("পণ্যের নাম ১ থেকে ৮০ অক্ষরের মধ্যে লিখুন।");
+          return;
+        }
+        renameButton.disabled = true;
+        try {
+          await updateDoc(doc(db, "products", item.id), { name: newName });
+          notice("পণ্যের নাম সফলভাবে পরিবর্তন হয়েছে।");
+          await loadMyProducts();
+        } catch (error) {
+          notice("নাম পরিবর্তন করা যায়নি। Firestore Rules পরীক্ষা করুন।");
+        } finally {
+          renameButton.disabled = false;
+        }
+      });
+
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "seller-edit";
@@ -73,7 +97,26 @@ async function loadMyProducts() {
           editButton.disabled = false;
         }
       });
-      card.append(editButton);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "seller-edit";
+      deleteButton.textContent = "পণ্য ডিলিট";
+      deleteButton.addEventListener("click", async () => {
+        if (!window.confirm("এই পণ্যটি ডিলিট করতে চান?")) return;
+        deleteButton.disabled = true;
+        try {
+          await deleteDoc(doc(db, "products", item.id));
+          notice("পণ্য সফলভাবে ডিলিট হয়েছে।");
+          await loadMyProducts();
+        } catch (error) {
+          notice("পণ্য ডিলিট করা যায়নি। Firestore Rules পরীক্ষা করুন।");
+        } finally {
+          deleteButton.disabled = false;
+        }
+      });
+
+      card.append(renameButton, editButton, deleteButton);
       target.append(card);
     });
   } catch (error) {
