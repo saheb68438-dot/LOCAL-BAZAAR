@@ -8,6 +8,7 @@ import {
   onAuthStateChanged,
   signOut,
   sendEmailVerification,
+  sendPasswordResetEmail,
   reload
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
@@ -53,6 +54,7 @@ function update() {
   $("#identity").type = method === "email" ? "email" : "tel";
   $("#identity").placeholder = method === "email" ? "name@example.com" : "+91 00000 00000";
   $("#password").required = method === "email";
+  $("#resetPasswordBtn").style.display = mode === "login" && method === "email" ? "inline-block" : "none";
 
   $("#submit").textContent = mode === "register"
     ? "অ্যাকাউন্ট তৈরি করুন"
@@ -165,6 +167,29 @@ $("#authForm").addEventListener("submit", async event => {
 
 update();
 
+$("#resetPasswordBtn").addEventListener("click", async () => {
+  const email = $("#identity").value.trim();
+  if (!email) {
+    message("আগে আপনার ইমেল ঠিকানা লিখুন।");
+    $("#identity").focus();
+    return;
+  }
+  const button = $("#resetPasswordBtn");
+  button.disabled = true;
+  try {
+    await sendPasswordResetEmail(auth, email);
+    message("পাসওয়ার্ড রিসেটের ইমেল পাঠানো হয়েছে। Gmail-এর Inbox বা Spam ফোল্ডার দেখুন।");
+  } catch (error) {
+    const errors = {
+      "auth/invalid-email": "সঠিক ইমেল ঠিকানা লিখুন।",
+      "auth/user-not-found": "এই ইমেলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।",
+      "auth/network-request-failed": "ইন্টারনেট পরীক্ষা করুন।"
+    };
+    message(errors[error.code] || "রিসেট ইমেল পাঠানো যায়নি। আবার চেষ্টা করুন।");
+  } finally {
+    button.disabled = false;
+  }
+});
 
 onAuthStateChanged(auth, user => {
   if (!user) return;
