@@ -45,12 +45,6 @@ async function loadMyOrders() {
       target.textContent = "এখনও কোনো অর্ডার আসেনি।";
       return;
     }
-    const sortedOrders = orders;
-    sortedOrders.forEach(orderDoc => {
-      const at = a.data().createdAt?.toMillis?.() || 0;
-      const bt = b.data().createdAt?.toMillis?.() || 0;
-      return bt - at;
-    });
     orders.forEach(orderDoc => {
       const order = orderDoc.data();
       const card = document.createElement("article");
