@@ -16,7 +16,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const storage = getStorage(app);
 const $ = id => document.getElementById(id);
-let currentUser = null;
+let currentUser = null;\nlet currentShopLocation = null;
 
 function notice(text) { $("sellerNotice").textContent = text; }
 
@@ -264,6 +264,41 @@ $("enableSeller").addEventListener("click", async () => {
   } finally {
     button.disabled = false;
   }
+});
+
+$("setShopLocation").addEventListener("click", () => {
+  if (!currentUser) return;
+  if (!navigator.geolocation) {
+    $("shopLocationStatus").textContent = "এই ব্রাউজারে GPS লোকেশন পাওয়া যাচ্ছে না।";
+    return;
+  }
+  $("setShopLocation").disabled = true;
+  $("shopLocationStatus").textContent = "লোকেশন নেওয়া হচ্ছে…";
+  navigator.geolocation.getCurrentPosition(async position => {
+    const location = {
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude
+    };
+    try {
+      const result = await getDocs(query(collection(db, "products"), where("sellerId", "==", currentUser.uid)));
+      const updates = result.docs.map(item => updateDoc(doc(db, "products", item.id), { shopLocation: location }));
+      await Promise.all(updates);
+      currentShopLocation = location;
+      localStorage.setItem("lbShopLocation_" + currentUser.uid, JSON.stringify(location));
+      $("shopLocationStatus").textContent = "দোকানের লোকেশন সফলভাবে সেট হয়েছে।";
+      notice("দোকানের লোকেশন সংরক্ষণ হয়েছে।");
+    } catch (error) {
+      console.error("Shop location save failed:", error);
+      $("shopLocationStatus").textContent = "লোকেশন সংরক্ষণ হয়নি। পণ্যের Update Rules অনুমতি দিচ্ছে কি না পরীক্ষা করতে হবে।";
+    } finally {
+      $("setShopLocation").disabled = false;
+    }
+  }, error => {
+    $("shopLocationStatus").textContent = error.code === "PERMISSION_DENIED"
+      ? "লোকেশন অনুমতি দেওয়া হয়নি। ব্রাউজারের Location permission চালু করুন।"
+      : "লোকেশন পাওয়া যায়নি। আবার চেষ্টা করুন।";
+    $("setShopLocation").disabled = false;
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 });
 
 $("productForm").addEventListener("submit", async event => {
