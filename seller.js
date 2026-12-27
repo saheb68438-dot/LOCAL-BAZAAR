@@ -58,9 +58,13 @@ async function loadMyOrders() {
     const totalSales = orders
       .filter(item => item.data().status === "delivered")
       .reduce((sum, item) => sum + Number(item.data().price || 0), 0);
+    const activeOrderValue = orders
+      .filter(item => item.data().status !== "cancelled")
+      .reduce((sum, item) => sum + Number(item.data().price || 0), 0);
     $("statTotalOrders").textContent = totalOrders.toLocaleString("bn-IN");
     $("statNewOrders").textContent = newOrders.toLocaleString("bn-IN");
     $("statTotalSales").textContent = "₹" + totalSales.toLocaleString("en-IN");
+    if ($("statOrderValue")) $("statOrderValue").textContent = "₹" + activeOrderValue.toLocaleString("en-IN");
     if (result.empty) {
       target.textContent = "এখনও কোনো অর্ডার আসেনি।";
       return;
