@@ -425,10 +425,9 @@ if (payoutButton) payoutButton.addEventListener("click", async () => {
   try {
     const existing = await getDocs(query(
       collection(db, "payoutRequests"),
-      where("sellerUid", "==", currentUser.uid),
-      where("status", "==", "pending")
+      where("sellerUid", "==", currentUser.uid)
     ));
-    if (!existing.empty) {
+    if (existing.docs.some(item => item.data().status === "pending")) {
       notice("আপনার একটি অনুরোধ আগে থেকেই অপেক্ষমাণ আছে।");
       return;
     }
