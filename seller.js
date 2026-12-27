@@ -17,7 +17,7 @@ const $ = id => document.getElementById(id);
 
 // Cloudinary unsigned image uploads for LOCAL BAZAAR.
 const CLOUDINARY_CLOUD_NAME = "xctig4zf";
-const CLOUDINARY_UPLOAD_PRESET = "I-bazaar D";
+const CLOUDINARY_UPLOAD_PRESET = "local-bazaar D";
 
 async function uploadProductImage(file, userId) {
   const formData = new FormData();
