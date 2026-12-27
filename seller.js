@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, doc, getDoc, updateDoc, deleteDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBdCkOspMgmdjw1dm2I_Xxf42wgJFDDBpE",
@@ -14,8 +13,28 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const storage = getStorage(app);
 const $ = id => document.getElementById(id);
+
+// Cloudinary unsigned image uploads for LOCAL BAZAAR.
+const CLOUDINARY_CLOUD_NAME = "xctig4zf";
+const CLOUDINARY_UPLOAD_PRESET = "I-bazaar D";
+
+async function uploadProductImage(file, userId) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+  formData.append("folder", "products/" + userId);
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    { method: "POST", body: formData }
+  );
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.secure_url) {
+    console.error("Cloudinary upload failed:", result);
+    throw new Error(result.error?.message || "ছবি আপলোড করা যায়নি। Upload Preset-এর নাম ও Unsigned সেটিং পরীক্ষা করুন।");
+  }
+  return result.secure_url;
+}
 let currentUser = null;
 let currentShopLocation = null;
 
@@ -345,10 +364,7 @@ $("productForm").addEventListener("submit", async event => {
     let imageUrl = "";
     if (imageFile) {
       notice("ছবি আপলোড হচ্ছে…");
-      const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const imageRef = ref(storage, "product-images/" + currentUser.uid + "/" + Date.now() + "-" + safeName);
-      await uploadBytes(imageRef, imageFile, { contentType: imageFile.type });
-      imageUrl = await getDownloadURL(imageRef);
+      imageUrl = await uploadProductImage(imageFile, currentUser.uid);
     }
     await addDoc(collection(db, "products"), {
       name, category, price, description, imageUrl,
