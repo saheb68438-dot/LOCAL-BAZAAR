@@ -92,7 +92,23 @@ async function loadProduct() {
     addButton.className = "detail-add";
     addButton.textContent = "কার্টে যোগ করুন";
     addButton.addEventListener("click", () => addToCart(product));
-    info.append(addButton);
+
+    const orderButton = document.createElement("button");
+    orderButton.type = "button";
+    orderButton.className = "detail-add";
+    orderButton.textContent = "এখনই অর্ডার করুন";
+    orderButton.style.marginLeft = "8px";
+    orderButton.style.background = "#168447";
+    orderButton.addEventListener("click", () => {
+      localStorage.setItem("lbCart", JSON.stringify([{
+        id: product.id,
+        name: product.name,
+        price: product.price
+      }]));
+      window.location.href = "cart.html";
+    });
+
+    info.append(addButton, orderButton);
     root.append(imageWrap, info);
   } catch (error) {
     console.warn("Could not load product details.", error);
