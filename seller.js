@@ -422,6 +422,13 @@ $("productForm").addEventListener("submit", async event => {
 const payoutButton = $("requestPayout");
 if (payoutButton) payoutButton.addEventListener("click", async () => {
   if (!currentUser) return;
+  const upiInput = $("sellerUpiId");
+  const upiId = (upiInput?.value || "").trim();
+  if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(upiId)) {
+    notice("সঠিক UPI ID লিখুন। উদাহরণ: name@bank");
+    upiInput?.focus();
+    return;
+  }
   payoutButton.disabled = true;
   try {
     const existing = await getDocs(query(
@@ -435,15 +442,16 @@ if (payoutButton) payoutButton.addEventListener("click", async () => {
     await addDoc(collection(db, "payoutRequests"), {
       sellerUid: currentUser.uid,
       sellerName: currentUser.displayName || currentUser.email || "বিক্রেতা",
+      upiId,
       status: "pending",
       createdAt: serverTimestamp()
     });
-    notice("টাকা তোলার অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
+    notice("UPI ID-সহ টাকা তোলার অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
     await loadMyPayoutRequests();
   } catch (error) {
     console.error("Payout request failed:", error);
     notice(error.code === "permission-denied"
-      ? "অনুরোধ জমা দেওয়ার অনুমতি নেই। Firebase Rules আপডেট করতে হবে।"
+      ? "অনুরোধ জমা দেওয়ার অনুমতি নেই। Firestore Rules-এ upiId ফিল্ড অনুমোদন করতে হবে।"
       : "অনুরোধ জমা হয়নি: " + (error.code || error.message));
   } finally {
     payoutButton.disabled = false;
