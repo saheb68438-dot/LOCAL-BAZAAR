@@ -148,27 +148,58 @@ async function loadDashboard() {
       const row = document.createElement("tr");
       cell(row, data.sellerName || "বিক্রেতা");
       cell(row, data.upiId || "UPI ID দেওয়া হয়নি");
+      cell(row, data.requestedAmount == null
+        ? "পরিমাণ উল্লেখ নেই"
+        : "₹" + Number(data.requestedAmount).toLocaleString("en-IN"));
       cell(row, item.id.slice(0, 8));
-      cell(row, data.status === "reviewed" ? "পর্যালোচনা সম্পন্ন" : "অপেক্ষমাণ");
+      const statusLabels = {
+        pending: "অপেক্ষমাণ",
+        approved: "অনুমোদিত",
+        rejected: "বাতিল",
+        paid: "টাকা দেওয়া হয়েছে",
+        reviewed: "পুরোনো: পর্যালোচনা সম্পন্ন"
+      };
+      cell(row, statusLabels[data.status] || data.status || "অজানা");
       const action = document.createElement("td");
-      if (data.status !== "reviewed") {
-        const button = document.createElement("button");
-        button.textContent = "পর্যালোচনা সম্পন্ন";
-        button.addEventListener("click", async () => {
-          button.disabled = true;
-          try {
-            await updateDoc(doc(db, "payoutRequests", item.id), {
-              status: "reviewed",
-              reviewedAt: serverTimestamp()
-            });
-            message("অনুরোধটি পর্যালোচনা সম্পন্ন হিসেবে চিহ্নিত হয়েছে। এটি টাকা পাঠানোর নিশ্চয়তা নয়।");
-            await loadDashboard();
-          } catch (error) {
-            message("অনুরোধ আপডেট হয়নি: " + (error.code || error.message));
-            button.disabled = false;
-          }
-        });
-        action.append(button);
+      const setStatus = async (nextStatus) => {
+        if (nextStatus === "approved" && !data.upiId) {
+          message("এই অনুরোধে UPI ID নেই। বিক্রেতাকে Seller Dashboard থেকে UPI ID যোগ করতে বলুন।");
+          return;
+        }
+        if (nextStatus === "paid" && !confirm("বিক্রেতাকে টাকা পাঠানো হয়েছে কি? শুধু টাকা পাঠানোর পরেই Paid করুন।")) return;
+        const buttons = action.querySelectorAll("button");
+        buttons.forEach(button => button.disabled = true);
+        try {
+          const update = {
+            status: nextStatus,
+            reviewedAt: serverTimestamp(),
+            reviewedBy: auth.currentUser?.email || ADMIN_EMAIL
+          };
+          if (nextStatus === "paid") update.paidAt = serverTimestamp();
+          await updateDoc(doc(db, "payoutRequests", item.id), update);
+          message(nextStatus === "approved" ? "অনুরোধ অনুমোদিত হয়েছে। এখনো টাকা পাঠানো হয়নি।"
+            : nextStatus === "rejected" ? "অনুরোধ বাতিল করা হয়েছে।"
+            : "অনুরোধ Paid হিসেবে চিহ্নিত হয়েছে।");
+          await loadDashboard();
+        } catch (error) {
+          message("অনুরোধ আপডেট হয়নি: " + (error.code || error.message));
+          buttons.forEach(button => button.disabled = false);
+        }
+      };
+      if (data.status === "pending" || data.status === "reviewed") {
+        const approve = document.createElement("button");
+        approve.textContent = "অনুমোদন";
+        approve.addEventListener("click", () => setStatus("approved"));
+        const reject = document.createElement("button");
+        reject.className = "danger";
+        reject.textContent = "বাতিল";
+        reject.addEventListener("click", () => setStatus("rejected"));
+        action.append(approve, document.createTextNode(" "), reject);
+      } else if (data.status === "approved") {
+        const paid = document.createElement("button");
+        paid.textContent = "টাকা পাঠানো হয়েছে · Paid";
+        paid.addEventListener("click", () => setStatus("paid"));
+        action.append(paid);
       } else {
         action.textContent = "—";
       }
@@ -176,7 +207,7 @@ async function loadDashboard() {
       return row;
     });
   $("payoutRequestsArea").replaceChildren(payoutRows.length
-    ? table(["বিক্রেতা", "UPI ID", "অনুরোধ", "অবস্থা", "কাজ"], payoutRows)
+    ? table(["বিক্রেতা", "UPI ID", "পরিমাণ", "অনুরোধ", "অবস্থা", "কাজ"], payoutRows)
     : empty("এখনো কোনো টাকা তোলার অনুরোধ নেই।"));
 
   $("productsArea").replaceChildren(productRows.length
