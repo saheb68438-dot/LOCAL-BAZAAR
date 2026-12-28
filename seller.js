@@ -163,7 +163,14 @@ async function loadMyPayoutRequests() {
       .forEach(item => {
         const data = item.data();
         const line = document.createElement("p");
-        line.textContent = "অনুরোধ: " + (data.status === "reviewed" ? "অ্যাডমিন পর্যালোচনা করেছেন" : "অপেক্ষমাণ");
+        const payoutLabels = {
+          pending: "অপেক্ষমাণ",
+          approved: "অ্যাডমিন অনুমোদন করেছেন — টাকা এখনো পাঠানো হয়নি",
+          rejected: "অ্যাডমিন অনুরোধ বাতিল করেছেন",
+          paid: "টাকা পাঠানো হয়েছে",
+          reviewed: "অ্যাডমিন পর্যালোচনা করেছেন"
+        };
+        line.textContent = "অনুরোধ: " + (payoutLabels[data.status] || data.status || "অজানা");
         target.append(line);
       });
   } catch (error) {
@@ -435,18 +442,23 @@ if (payoutButton) payoutButton.addEventListener("click", async () => {
       collection(db, "payoutRequests"),
       where("sellerUid", "==", currentUser.uid)
     ));
-    if (existing.docs.some(item => item.data().status === "pending")) {
-      notice("আপনার একটি অনুরোধ আগে থেকেই অপেক্ষমাণ আছে।");
-      return;
+    const pendingRequest = existing.docs.find(item => item.data().status === "pending");
+    if (pendingRequest) {
+      await updateDoc(doc(db, "payoutRequests", pendingRequest.id), {
+        upiId,
+        upiUpdatedAt: serverTimestamp()
+      });
+      notice("আগের অপেক্ষমাণ অনুরোধে UPI ID যোগ হয়েছে। অ্যাডমিন এখন এটি দেখতে পারবেন।");
+    } else {
+      await addDoc(collection(db, "payoutRequests"), {
+        sellerUid: currentUser.uid,
+        sellerName: currentUser.displayName || currentUser.email || "বিক্রেতা",
+        upiId,
+        status: "pending",
+        createdAt: serverTimestamp()
+      });
+      notice("UPI ID-সহ টাকা তোলার অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
     }
-    await addDoc(collection(db, "payoutRequests"), {
-      sellerUid: currentUser.uid,
-      sellerName: currentUser.displayName || currentUser.email || "বিক্রেতা",
-      upiId,
-      status: "pending",
-      createdAt: serverTimestamp()
-    });
-    notice("UPI ID-সহ টাকা তোলার অনুরোধ জমা হয়েছে। অ্যাডমিন যাচাই করবেন।");
     await loadMyPayoutRequests();
   } catch (error) {
     console.error("Payout request failed:", error);
