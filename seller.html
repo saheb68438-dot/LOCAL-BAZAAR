@@ -30,6 +30,9 @@
   <section class="seller-panel">
     <h2>টাকা তোলার অনুরোধ</h2>
     <p>এখানে শুধু ডেলিভারি সম্পন্ন অর্ডারের হিসাব দেখা হবে। অনুরোধ জমা দিলে অ্যাডমিন যাচাই করবেন; এটি স্বয়ংক্রিয় টাকা পাঠায় না।</p>
+    <label for="sellerUpiId">আপনার UPI ID</label>
+    <input id="sellerUpiId" type="text" maxlength="100" autocomplete="off" placeholder="যেমন: name@bank" />
+    <small>টাকা পাঠানোর জন্য সঠিক UPI ID দিন। এটি Admin দেখতে পারবেন।</small>
     <button id="requestPayout" class="seller-submit" type="button">টাকা তোলার অনুরোধ পাঠান</button>
     <div id="myPayoutRequests" class="seller-notice" role="status">অনুরোধের তালিকা লোড হচ্ছে…</div>
   </section>
@@ -74,6 +77,6 @@
   </section>
 </main>
 <nav class="bottom"><a href="index.html">⌂ <small>Home</small></a><a href="index.html#products">▦ <small>Products</small></a><a href="seller.html">＋ <small>Sell</small></a><a href="auth.html">♙ <small>Account</small></a></nav>
-<script type="module" src="seller.js?v=19"></script>
+<script type="module" src="seller.js?v=20"></script>
 </body>
 </html>
