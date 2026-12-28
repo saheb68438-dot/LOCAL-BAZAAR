@@ -30,15 +30,18 @@
   <div id="adminNotice" class="notice" role="status">অ্যাকাউন্ট যাচাই হচ্ছে…</div>
   <section id="dashboard" hidden>
     <section class="panel" id="adminWallet">
-      <h2>Admin Wallet · টাকা তোলা</h2>
-      <p class="muted">শুধু নির্দিষ্ট verified Admin অ্যাকাউন্টে দেখা যাবে। প্রকৃত আয় ও কুরিয়ার সেটেলমেন্ট যুক্ত না হওয়া পর্যন্ত কোনো ব্যালেন্স দেখানো হবে না।</p>
+      <h2>Admin Wallet · আয় ও টাকা তোলা</h2>
+      <p class="muted">এই হিসাব শুধু নির্দিষ্ট verified Admin দেখতে পারবেন। বিক্রেতার পণ্যের বিক্রির টাকা LOCAL BAZAAR-এর আয় নয়; তা এখানে যোগ হবে না।</p>
       <div class="stats">
-        <div class="stat"><small>মোট আয়</small><strong>হিসাব যুক্ত হয়নি</strong></div>
-        <div class="stat"><small>তোলার যোগ্য টাকা</small><strong>হিসাব যুক্ত হয়নি</strong></div>
-        <div class="stat"><small>উত্তোলনের ইতিহাস</small><strong>এখনো নেই</strong></div>
+        <div class="stat"><small>ডেলিভারি থেকে আয়</small><strong>সেটেলমেন্ট অপেক্ষমাণ</strong><p class="muted">ক্রেতার চার্জ − কুরিয়ারের প্রকৃত খরচ</p></div>
+        <div class="stat"><small>বিজ্ঞাপন থেকে আয়</small><strong>পেমেন্ট সংযুক্ত হয়নি</strong><p class="muted">বিক্রেতার নিশ্চিত বিজ্ঞাপন পেমেন্ট</p></div>
+        <div class="stat"><small>মোট আয়</small><strong>প্রকৃত হিসাবের অপেক্ষায়</strong><p class="muted">শুধু যাচাইকৃত দুই আয়ের যোগফল</p></div>
+        <div class="stat"><small>তোলার যোগ্য ব্যালেন্স</small><strong>এখনো নির্ধারিত নয়</strong><p class="muted">সেটেলমেন্ট ও খরচ যাচাই হলে</p></div>
       </div>
-      <button type="button" disabled title="নিরাপদ পেমেন্ট ও সেটেলমেন্ট ব্যবস্থা যুক্ত হলে চালু হবে">টাকা তোলার ব্যবস্থা এখনো চালু হয়নি</button>
-      <p class="muted">নোট: এটি এখন শুধু ড্যাশবোর্ডের তথ্যপ্যানেল। ব্যাংক/UPI-তে টাকা পাঠায় না।</p>
+      <h3>উত্তোলনের ইতিহাস</h3>
+      <div id="adminWithdrawalHistory"><p class="empty">উত্তোলনের রেকর্ড যুক্ত হয়নি।</p></div>
+      <button type="button" disabled title="যাচাইকৃত আয়, সেটেলমেন্ট ও নিরাপদ পেমেন্ট ব্যবস্থা যুক্ত হলে চালু হবে">টাকা তোলার ব্যবস্থা এখনো চালু হয়নি</button>
+      <p class="muted">নোট: এখনো কোনো আয় বা টাকা তোলার দাবি করা হচ্ছে না। এই প্যানেল ব্যাংক/UPI-তে টাকা পাঠায় না।</p>
     </section>
     <div class="stats">
       <div class="stat"><small>মোট বিক্রেতা</small><strong id="sellerCount">—</strong></div>
@@ -66,6 +69,6 @@
     <p class="muted">অ্যাডমিনের কাজগুলো Firestore Security Rules দ্বারা যাচাই করা হয়।</p>
   </section>
 </main>
-<script type="module" src="admin.js?v=4"></script>
+<script type="module" src="admin.js?v=5"></script>
 </body>
 </html>
