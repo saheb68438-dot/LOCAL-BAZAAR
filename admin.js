@@ -55,7 +55,8 @@ async function loadDashboard() {
     getDocs(collection(db, "users")),
     getDocs(collection(db, "products")),
     getDocs(collection(db, "orders")),
-    getDocs(collection(db, "payoutRequests"))
+    getDocs(collection(db, "payoutRequests")),
+    getDocs(collection(db, "deliveryZones"))
   ]);
 
   const zoneRows = zonesSnap.docs.sort((a,b) => a.id.localeCompare(b.id)).map(item => {
