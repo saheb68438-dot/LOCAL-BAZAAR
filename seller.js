@@ -101,22 +101,27 @@ async function loadMyOrders() {
       statusSelect.style.borderRadius = "10px";
       statusSelect.style.background = "#fff";
       statusSelect.style.color = "#222";
-      [
-        ["pending", "নতুন অর্ডার"],
-        ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
-        ["shipped", "পাঠানো হয়েছে"],
-        ["delivered", "ডেলিভারি সম্পন্ন"],
-        ["cancelled", "ক্রেতা অর্ডার বাতিল করেছেন"]
-      ].forEach(([value, label]) => {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = label;
-        statusSelect.append(option);
-      });
-      statusSelect.value = statusLabels[order.status] ? order.status : "pending";
-      if (order.status === "cancelled") {
+      const nextSellerStatus = {
+        pending: ["accepted", "অর্ডার গ্রহণ করা হয়েছে"],
+        accepted: ["shipped", "পাঠানো হয়েছে"],
+        shipped: ["delivered", "ডেলিভারি সম্পন্ন"]
+      };
+      const currentStatus = order.status || "pending";
+      const currentOption = document.createElement("option");
+      currentOption.value = currentStatus;
+      currentOption.textContent = statusLabels[currentStatus] || "অজানা অবস্থা";
+      statusSelect.append(currentOption);
+
+      if (nextSellerStatus[currentStatus]) {
+        const [nextValue, nextLabel] = nextSellerStatus[currentStatus];
+        const nextOption = document.createElement("option");
+        nextOption.value = nextValue;
+        nextOption.textContent = nextLabel;
+        statusSelect.append(nextOption);
+      } else {
         statusSelect.disabled = true;
       }
+      statusSelect.value = currentStatus;
       statusSelect.addEventListener("change", async () => {
         const nextStatus = statusSelect.value;
         statusSelect.disabled = true;
