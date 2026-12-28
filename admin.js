@@ -56,7 +56,9 @@ async function loadDashboard() {
     getDocs(collection(db, "products")),
     getDocs(collection(db, "orders")),
     getDocs(collection(db, "payoutRequests")),
-    getDocs(collection(db, "deliveryZones"))
+    getDocs(collection(db, "deliveryZones")),
+    getDocs(collection(db, "deliverySettlements")),
+    getDocs(collection(db, "advertisementPayments"))
   ]);
 
   const zoneRows = zonesSnap.docs.sort((a,b) => a.id.localeCompare(b.id)).map(item => {
@@ -89,6 +91,44 @@ async function loadDashboard() {
   $("deliveryZonesArea").replaceChildren(zoneRows.length
     ? table(["পিনকোড", "এলাকা", "চার্জ", "অবস্থা", "কাজ"], zoneRows)
     : empty("এখনো কোনো ডেলিভারি জোন যোগ করা হয়নি।"));
+
+  // Admin Wallet: only records backed by completed delivery / received ad payment.
+  const settlementRows = deliverySettlementsSnap.docs.map(item => {
+    const data = item.data();
+    const row = document.createElement("tr");
+    cell(row, item.id);
+    cell(row, "₹" + Number(data.buyerDeliveryCharge || 0).toLocaleString("en-IN"));
+    cell(row, "₹" + Number(data.courierCost || 0).toLocaleString("en-IN"));
+    cell(row, "₹" + (Number(data.buyerDeliveryCharge || 0) - Number(data.courierCost || 0)).toLocaleString("en-IN"));
+    return row;
+  });
+  $("deliverySettlementList").replaceChildren(settlementRows.length
+    ? table(["অর্ডার ID", "ক্রেতার চার্জ", "কুরিয়ার খরচ", "নেট আয়"], settlementRows)
+    : empty("এখনো কোনো যাচাইকৃত সেটেলমেন্ট নেই।"));
+
+  const adRows = advertisementPaymentsSnap.docs.map(item => {
+    const data = item.data();
+    const row = document.createElement("tr");
+    cell(row, data.sellerName || "—");
+    cell(row, "₹" + Number(data.amount || 0).toLocaleString("en-IN"));
+    cell(row, data.paymentReference || "—");
+    return row;
+  });
+  $("advertisementPaymentList").replaceChildren(adRows.length
+    ? table(["বিক্রেতা", "প্রাপ্ত টাকা", "পেমেন্ট রেফারেন্স"], adRows)
+    : empty("এখনো কোনো নিশ্চিত বিজ্ঞাপন পেমেন্ট নেই।"));
+
+  const deliveryNet = deliverySettlementsSnap.docs.reduce((sum, item) => {
+    const data = item.data();
+    return sum + Number(data.buyerDeliveryCharge || 0) - Number(data.courierCost || 0);
+  }, 0);
+  const adTotal = advertisementPaymentsSnap.docs.reduce((sum, item) => sum + Number(item.data().amount || 0), 0);
+  const money = value => "₹" + value.toLocaleString("en-IN");
+  $("deliveryIncome").textContent = money(deliveryNet);
+  $("adIncome").textContent = money(adTotal);
+  $("totalIncome").textContent = money(deliveryNet + adTotal);
+  // Withdrawal is intentionally unavailable until a real payout/settlement flow exists.
+  $("withdrawableBalance").textContent = "₹0";
 
   const sellers = usersSnap.docs.filter(item => (item.data().roles || []).includes("seller"));
   $("sellerCount").textContent = sellers.length;
@@ -275,6 +315,77 @@ $("deliveryZoneForm").addEventListener("submit", async event => {
     await loadDashboard();
   } catch (error) {
     message("জোন সংরক্ষণ হয়নি: " + (error.code || error.message));
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("deliverySettlementForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const orderId = $("settlementOrderId").value.trim();
+  const courierCost = Number($("courierCost").value);
+  if (!orderId || !Number.isSafeInteger(courierCost) || courierCost < 0) {
+    message("সঠিক অর্ডার ID ও কুরিয়ারের প্রকৃত খরচ দিন।");
+    return;
+  }
+  const submit = $("deliverySettlementForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const orderSnap = await getDocs(collection(db, "orders"));
+    const orderDoc = orderSnap.docs.find(item => item.id === orderId);
+    if (!orderDoc) throw new Error("অর্ডার পাওয়া যায়নি।");
+    const order = orderDoc.data();
+    if (order.status !== "delivered") throw new Error("শুধু delivered অর্ডারের সেটেলমেন্ট করা যাবে।");
+    if (!Number.isSafeInteger(order.deliveryCharge) || order.deliveryCharge < 0) throw new Error("অর্ডারের ডেলিভারি চার্জ সঠিক নয়।");
+    await setDoc(doc(db, "deliverySettlements", orderId), {
+      orderId,
+      buyerDeliveryCharge: order.deliveryCharge,
+      courierCost,
+      settledAt: serverTimestamp(),
+      settledBy: auth.currentUser?.email || ADMIN_EMAIL
+    });
+    $("deliverySettlementForm").reset();
+    message("ডেলিভারি সেটেলমেন্ট রেকর্ড হয়েছে।");
+    await loadDashboard();
+  } catch (error) {
+    message("সেটেলমেন্ট হয়নি: " + (error.code || error.message));
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+$("advertisementPaymentForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const sellerUid = $("adSellerUid").value.trim();
+  const sellerName = $("adSellerName").value.trim();
+  const amount = Number($("adAmount").value);
+  const paymentReference = $("adPaymentReference").value.trim();
+  if (!sellerUid || !sellerName || !Number.isSafeInteger(amount) || amount <= 0 || paymentReference.length < 3) {
+    message("বিক্রেতার তথ্য, সঠিক টাকা ও পেমেন্ট রেফারেন্স দিন।");
+    return;
+  }
+  const submit = $("advertisementPaymentForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const sellerSnap = await getDocs(collection(db, "users"));
+    const sellerDoc = sellerSnap.docs.find(item => item.id === sellerUid);
+    if (!sellerDoc || !(sellerDoc.data().roles || []).includes("seller")) {
+      throw new Error("এই Seller UID পাওয়া যায়নি।");
+    }
+    const paymentId = crypto.randomUUID();
+    await setDoc(doc(db, "advertisementPayments", paymentId), {
+      sellerUid,
+      sellerName,
+      amount,
+      paymentReference,
+      recordedAt: serverTimestamp(),
+      recordedBy: auth.currentUser?.email || ADMIN_EMAIL
+    });
+    $("advertisementPaymentForm").reset();
+    message("বিজ্ঞাপন পেমেন্ট রেকর্ড হয়েছে।");
+    await loadDashboard();
+  } catch (error) {
+    message("বিজ্ঞাপন পেমেন্ট রেকর্ড হয়নি: " + (error.code || error.message));
   } finally {
     submit.disabled = false;
   }
