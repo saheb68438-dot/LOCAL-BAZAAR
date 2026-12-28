@@ -17,8 +17,8 @@
   <h1>আমার কার্ট 🛒</h1>
   <section id="cartItems" class="cart-items" aria-live="polite"></section>
   <section id="cartSummary" class="cart-summary" hidden>
-    <div><span>মোট দাম</span><strong id="cartTotal">₹0</strong></div>
-    <p>পণ্য হাতে পেয়ে টাকা দিন (Cash on Delivery)।</p>
+    <div><span>মোট পণ্যের দাম</span><strong id="cartTotal">₹0</strong></div>
+    <p>ডেলিভারি চার্জ পিনকোড অনুযায়ী অর্ডারের আগে দেখানো হবে।</p>
     <button id="clearCart" type="button" class="clear-cart">কার্ট খালি করুন</button>
   </section>
   <section id="checkoutPanel" class="cart-summary" hidden style="margin-top:18px">
@@ -28,8 +28,11 @@
       <input id="buyerName" name="buyerName" maxlength="80" required autocomplete="name" placeholder="আপনার নাম">
       <label for="buyerPhone">মোবাইল নম্বর</label>
       <input id="buyerPhone" name="buyerPhone" type="tel" inputmode="numeric" maxlength="15" required autocomplete="tel" placeholder="10 সংখ্যার মোবাইল নম্বর">
+      <label for="buyerPincode">৬ সংখ্যার পিনকোড</label>
+      <input id="buyerPincode" name="buyerPincode" type="text" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" minlength="6" required autocomplete="postal-code" placeholder="যেমন 742101">
       <label for="buyerAddress">সম্পূর্ণ ঠিকানা</label>
-      <textarea id="buyerAddress" name="buyerAddress" maxlength="500" rows="3" required autocomplete="street-address" placeholder="বাড়ি/গ্রাম, পোস্ট, থানা, জেলা, পিন কোড"></textarea>
+      <textarea id="buyerAddress" name="buyerAddress" maxlength="500" rows="3" required autocomplete="street-address" placeholder="বাড়ি/গ্রাম, পোস্ট, থানা, জেলা"></textarea>
+      <div id="deliveryQuote" class="muted" role="status">পিনকোড দিলে ডেলিভারি চার্জ দেখা যাবে।</div>
       <p>পেমেন্ট: Cash on Delivery (পণ্য হাতে পেয়ে টাকা)</p>
       <button id="placeOrder" class="seller-submit" type="submit">অর্ডার নিশ্চিত করুন</button>
       <p id="checkoutNotice" role="status"></p>
@@ -37,6 +40,6 @@
   </section>
 </main>
 <nav class="bottom"><a href="index.html">⌂ <small>Home</small></a><a href="index.html#products">▦ <small>Category</small></a><a href="seller.html">🏪 <small>Seller</small></a><a href="cart.html">🛒 <small>Cart</small></a><a href="orders.html">📦 <small>Orders</small></a></nav>
-<script type="module" src="cart.js?v=3"></script>
+<script type="module" src="cart.js?v=4"></script>
 </body>
 </html>
