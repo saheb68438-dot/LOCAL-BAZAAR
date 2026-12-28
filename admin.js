@@ -51,7 +51,7 @@ function empty(text) {
 
 async function loadDashboard() {
   message("ড্যাশবোর্ডের তথ্য লোড হচ্ছে…");
-  const [usersSnap, productsSnap, ordersSnap, payoutSnap, zonesSnap] = await Promise.all([
+  const [usersSnap, productsSnap, ordersSnap, payoutSnap, zonesSnap, deliverySettlementsSnap, advertisementPaymentsSnap] = await Promise.all([
     getDocs(collection(db, "users")),
     getDocs(collection(db, "products")),
     getDocs(collection(db, "orders")),
@@ -371,6 +371,9 @@ $("advertisementPaymentForm").addEventListener("submit", async event => {
     const sellerDoc = sellerSnap.docs.find(item => item.id === sellerUid);
     if (!sellerDoc || !(sellerDoc.data().roles || []).includes("seller")) {
       throw new Error("এই Seller UID পাওয়া যায়নি।");
+    }
+    if ((sellerDoc.data().name || "") !== sellerName) {
+      throw new Error("বিক্রেতার নাম User ID-এর সঙ্গে মিলছে না।");
     }
     const paymentId = crypto.randomUUID();
     await setDoc(doc(db, "advertisementPayments", paymentId), {
