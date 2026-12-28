@@ -308,6 +308,7 @@ onAuthStateChanged(auth, async user => {
     notice("আপনি Seller হিসেবে লগইন আছেন। পণ্য যোগ করতে পারবেন।");
     await loadMyProducts();
     await loadMyOrders();
+    await loadMyPayoutRequests();
   } catch (error) {
     console.error("Seller account load failed:", error);
     $("sellerWelcome").textContent = error.code === "permission-denied"
