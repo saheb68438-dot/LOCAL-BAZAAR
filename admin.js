@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, serverTimestamp
+  getFirestore, collection, getDocs, doc, updateDoc, deleteDoc, setDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -51,12 +51,43 @@ function empty(text) {
 
 async function loadDashboard() {
   message("ড্যাশবোর্ডের তথ্য লোড হচ্ছে…");
-  const [usersSnap, productsSnap, ordersSnap, payoutSnap] = await Promise.all([
+  const [usersSnap, productsSnap, ordersSnap, payoutSnap, zonesSnap] = await Promise.all([
     getDocs(collection(db, "users")),
     getDocs(collection(db, "products")),
     getDocs(collection(db, "orders")),
     getDocs(collection(db, "payoutRequests"))
   ]);
+
+  const zoneRows = zonesSnap.docs.sort((a,b) => a.id.localeCompare(b.id)).map(item => {
+    const data = item.data();
+    const row = document.createElement("tr");
+    cell(row, item.id);
+    cell(row, data.zoneName || "—");
+    cell(row, "₹" + Number(data.deliveryCharge || 0).toLocaleString("en-IN"));
+    cell(row, data.active === true ? "চালু" : "বন্ধ");
+    const action = document.createElement("td");
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "মুছুন";
+    remove.addEventListener("click", async () => {
+      if (!confirm(item.id + " পিনকোডের জোন মুছবেন?")) return;
+      remove.disabled = true;
+      try {
+        await deleteDoc(doc(db, "deliveryZones", item.id));
+        message("ডেলিভারি জোন মুছে ফেলা হয়েছে।");
+        await loadDashboard();
+      } catch (error) {
+        message("জোন মুছতে পারিনি: " + (error.code || error.message));
+        remove.disabled = false;
+      }
+    });
+    action.append(remove);
+    row.append(action);
+    return row;
+  });
+  $("deliveryZonesArea").replaceChildren(zoneRows.length
+    ? table(["পিনকোড", "এলাকা", "চার্জ", "অবস্থা", "কাজ"], zoneRows)
+    : empty("এখনো কোনো ডেলিভারি জোন যোগ করা হয়নি।"));
 
   const sellers = usersSnap.docs.filter(item => (item.data().roles || []).includes("seller"));
   $("sellerCount").textContent = sellers.length;
@@ -217,6 +248,36 @@ async function loadDashboard() {
   $("dashboard").hidden = false;
   message("অ্যাডমিন লগইন সফল। ড্যাশবোর্ড আপডেট হয়েছে।");
 }
+
+$("deliveryZoneForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const pincode = $("zonePincode").value.trim();
+  const zoneName = $("zoneName").value.trim();
+  const charge = Number($("zoneCharge").value);
+  if (!/^[1-9][0-9]{5}$/.test(pincode) || !zoneName || !Number.isSafeInteger(charge) || charge < 0) {
+    message("সঠিক পিনকোড, এলাকার নাম ও পূর্ণ টাকার চার্জ দিন।");
+    return;
+  }
+  const submit = $("deliveryZoneForm").querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    await setDoc(doc(db, "deliveryZones", pincode), {
+      pincode,
+      zoneName,
+      deliveryCharge: charge,
+      active: true,
+      updatedAt: serverTimestamp(),
+      updatedBy: auth.currentUser?.email || ADMIN_EMAIL
+    });
+    $("deliveryZoneForm").reset();
+    message("ডেলিভারি জোন সংরক্ষণ হয়েছে।");
+    await loadDashboard();
+  } catch (error) {
+    message("জোন সংরক্ষণ হয়নি: " + (error.code || error.message));
+  } finally {
+    submit.disabled = false;
+  }
+});
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
