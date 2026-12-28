@@ -90,8 +90,11 @@ onAuthStateChanged(auth, async user => {
       });
       card.append(progress);
       addText(card, "p", "পেমেন্ট: পণ্য হাতে পেয়ে টাকা (COD)");
-      addText(card, "p", String(order.productName || "পণ্য") + " — ₹" + Number(order.price || 0).toLocaleString("en-IN"));
-      addText(card, "strong", "মোট: ₹" + Number(order.price || 0).toLocaleString("en-IN"));
+      addText(card, "p", String(order.productName || "পণ্য") + " — পণ্যের দাম ₹" + Number(order.price || 0).toLocaleString("en-IN"));
+      const delivery = Number(order.deliveryCharge || 0);
+      addText(card, "p", "ডেলিভারি চার্জ: ₹" + delivery.toLocaleString("en-IN"));
+      addText(card, "strong", "এই পণ্যের মোট: ₹" + (Number(order.price || 0) + delivery).toLocaleString("en-IN"));
+      if (order.buyerPincode) addText(card, "p", "পিনকোড: " + String(order.buyerPincode));
       addText(card, "p", "ডেলিভারি ঠিকানা: " + String(order.buyerAddress || ""));
       if (["pending", "accepted"].includes(currentStatus)) {
         const cancelButton = document.createElement("button");
