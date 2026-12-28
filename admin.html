@@ -33,13 +33,41 @@
       <h2>Admin Wallet · আয় ও টাকা তোলা</h2>
       <p class="muted">এই হিসাব শুধু নির্দিষ্ট verified Admin দেখতে পারবেন। বিক্রেতার পণ্যের বিক্রির টাকা LOCAL BAZAAR-এর আয় নয়; তা এখানে যোগ হবে না।</p>
       <div class="stats">
-        <div class="stat"><small>ডেলিভারি থেকে আয়</small><strong>সেটেলমেন্ট অপেক্ষমাণ</strong><p class="muted">ক্রেতার চার্জ − কুরিয়ারের প্রকৃত খরচ</p></div>
-        <div class="stat"><small>বিজ্ঞাপন থেকে আয়</small><strong>পেমেন্ট সংযুক্ত হয়নি</strong><p class="muted">বিক্রেতার নিশ্চিত বিজ্ঞাপন পেমেন্ট</p></div>
-        <div class="stat"><small>মোট আয়</small><strong>প্রকৃত হিসাবের অপেক্ষায়</strong><p class="muted">শুধু যাচাইকৃত দুই আয়ের যোগফল</p></div>
-        <div class="stat"><small>তোলার যোগ্য ব্যালেন্স</small><strong>এখনো নির্ধারিত নয়</strong><p class="muted">সেটেলমেন্ট ও খরচ যাচাই হলে</p></div>
+        <div class="stat"><small>ডেলিভারি থেকে আয়</small><strong id="deliveryIncome">₹0</strong><p class="muted">ক্রেতার চার্জ − কুরিয়ারের প্রকৃত খরচ</p></div>
+        <div class="stat"><small>বিজ্ঞাপন থেকে আয়</small><strong id="adIncome">₹0</strong><p class="muted">বিক্রেতার নিশ্চিত বিজ্ঞাপন পেমেন্ট</p></div>
+        <div class="stat"><small>মোট আয়</small><strong id="totalIncome">₹0</strong><p class="muted">শুধু যাচাইকৃত দুই আয়ের যোগফল</p></div>
+        <div class="stat"><small>তোলার যোগ্য ব্যালেন্স</small><strong id="withdrawableBalance">₹0</strong><p class="muted">সেটেলমেন্ট ও খরচ যাচাই হলে</p></div>
+      </div>
+      <div class="panel" style="box-shadow:none;padding:0">
+        <h3>ডেলিভারি সেটেলমেন্ট রেকর্ড</h3>
+        <p class="muted">শুধু ডেলিভারি সম্পন্ন অর্ডারের ক্ষেত্রে কুরিয়ারের প্রকৃত বিল দেখে খরচ লিখুন। একই অর্ডারের সেটেলমেন্ট একবারই করা যাবে।</p>
+        <form id="deliverySettlementForm">
+          <label for="settlementOrderId">ডেলিভারি সম্পন্ন অর্ডার ID</label><br>
+          <input id="settlementOrderId" required placeholder="অর্ডারের সম্পূর্ণ ID">
+          <label for="courierCost">কুরিয়ারের প্রকৃত খরচ (₹)</label><br>
+          <input id="courierCost" type="number" min="0" step="1" required placeholder="প্রকৃত বিলের টাকা">
+          <button type="submit">সেটেলমেন্ট রেকর্ড করুন</button>
+        </form>
+        <div id="deliverySettlementList" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div>
+      </div>
+      <div class="panel" style="box-shadow:none;padding:0">
+        <h3>বিজ্ঞাপন পেমেন্ট রেকর্ড</h3>
+        <p class="muted">বিক্রেতার কাছ থেকে টাকা সত্যিই পাওয়ার পরেই রেকর্ড করুন। পেমেন্ট রেফারেন্স সংরক্ষণ করুন।</p>
+        <form id="advertisementPaymentForm">
+          <label for="adSellerUid">বিক্রেতার User ID</label><br>
+          <input id="adSellerUid" required placeholder="Seller UID">
+          <label for="adSellerName">বিক্রেতার নাম</label><br>
+          <input id="adSellerName" required placeholder="বিক্রেতার নাম">
+          <label for="adAmount">প্রাপ্ত বিজ্ঞাপন পেমেন্ট (₹)</label><br>
+          <input id="adAmount" type="number" min="1" step="1" required placeholder="প্রাপ্ত টাকা">
+          <label for="adPaymentReference">পেমেন্ট রেফারেন্স / Transaction ID</label><br>
+          <input id="adPaymentReference" required maxlength="120" placeholder="লেনদেনের রেফারেন্স">
+          <button type="submit">নিশ্চিত পেমেন্ট রেকর্ড করুন</button>
+        </form>
+        <div id="advertisementPaymentList" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div>
       </div>
       <h3>উত্তোলনের ইতিহাস</h3>
-      <div id="adminWithdrawalHistory"><p class="empty">উত্তোলনের রেকর্ড যুক্ত হয়নি।</p></div>
+      <div id="adminWithdrawalHistory"><p class="empty">প্রকৃত টাকা উত্তোলনের ব্যবস্থা এখনো যুক্ত হয়নি।</p></div>
       <button type="button" disabled title="যাচাইকৃত আয়, সেটেলমেন্ট ও নিরাপদ পেমেন্ট ব্যবস্থা যুক্ত হলে চালু হবে">টাকা তোলার ব্যবস্থা এখনো চালু হয়নি</button>
       <p class="muted">নোট: এখনো কোনো আয় বা টাকা তোলার দাবি করা হচ্ছে না। এই প্যানেল ব্যাংক/UPI-তে টাকা পাঠায় না।</p>
     </section>
@@ -69,6 +97,6 @@
     <p class="muted">অ্যাডমিনের কাজগুলো Firestore Security Rules দ্বারা যাচাই করা হয়।</p>
   </section>
 </main>
-<script type="module" src="admin.js?v=5"></script>
+<script type="module" src="admin.js?v=6"></script>
 </body>
 </html>
