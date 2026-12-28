@@ -147,6 +147,7 @@ async function loadDashboard() {
       const data = item.data();
       const row = document.createElement("tr");
       cell(row, data.sellerName || "বিক্রেতা");
+      cell(row, data.upiId || "UPI ID দেওয়া হয়নি");
       cell(row, item.id.slice(0, 8));
       cell(row, data.status === "reviewed" ? "পর্যালোচনা সম্পন্ন" : "অপেক্ষমাণ");
       const action = document.createElement("td");
@@ -175,7 +176,7 @@ async function loadDashboard() {
       return row;
     });
   $("payoutRequestsArea").replaceChildren(payoutRows.length
-    ? table(["বিক্রেতা", "অনুরোধ", "অবস্থা", "কাজ"], payoutRows)
+    ? table(["বিক্রেতা", "UPI ID", "অনুরোধ", "অবস্থা", "কাজ"], payoutRows)
     : empty("এখনো কোনো টাকা তোলার অনুরোধ নেই।"));
 
   $("productsArea").replaceChildren(productRows.length
