@@ -45,6 +45,20 @@
       <div class="stat"><small>মোট পণ্য</small><strong id="productCount">—</strong></div>
       <div class="stat"><small>মোট অর্ডার</small><strong id="orderCount">—</strong></div>
     </div>
+    <section class="panel" id="deliveryZonePanel">
+      <h2>ডেলিভারি জোন ও চার্জ</h2>
+      <p class="muted">প্রতিটি পিনকোডের জন্য Admin নির্ধারিত চার্জ। একই বিক্রেতার একাধিক পণ্যে চার্জ একবারই যোগ হবে। কুরিয়ারের প্রকৃত রেট নিশ্চিত না হওয়া পর্যন্ত বাস্তব ডেলিভারি চালু করবেন না।</p>
+      <form id="deliveryZoneForm">
+        <label for="zonePincode">৬ সংখ্যার পিনকোড</label><br>
+        <input id="zonePincode" inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" required placeholder="742101">
+        <label for="zoneName">এলাকার নাম</label><br>
+        <input id="zoneName" maxlength="60" required placeholder="এলাকার নাম">
+        <label for="zoneCharge">ডেলিভারি চার্জ (₹)</label><br>
+        <input id="zoneCharge" type="number" min="0" step="1" required placeholder="চার্জ">
+        <button type="submit">জোন সংরক্ষণ করুন</button>
+      </form>
+      <div id="deliveryZonesArea" class="table-wrap"><p class="empty">জোন লোড হচ্ছে…</p></div>
+    </section>
     <section class="panel"><h2>টাকা তোলার অনুরোধ</h2><p class="muted">পর্যালোচনা সম্পন্ন মানে শুধু অনুরোধ যাচাই করা হয়েছে; টাকা পাঠানো হয়েছে এমন নয়।</p><div id="payoutRequestsArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
     <section class="panel"><h2>সব অর্ডার</h2><div id="ordersArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
     <section class="panel"><h2>বিক্রেতাদের তালিকা</h2><div id="sellersArea" class="table-wrap"><p class="empty">লোড হচ্ছে…</p></div></section>
@@ -52,6 +66,6 @@
     <p class="muted">অ্যাডমিনের কাজগুলো Firestore Security Rules দ্বারা যাচাই করা হয়।</p>
   </section>
 </main>
-<script type="module" src="admin.js?v=3"></script>
+<script type="module" src="admin.js?v=4"></script>
 </body>
 </html>
