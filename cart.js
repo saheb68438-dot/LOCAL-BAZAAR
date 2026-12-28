@@ -20,7 +20,11 @@ const checkoutPanel = document.querySelector("#checkoutPanel");
 const checkoutForm = document.querySelector("#checkoutForm");
 const notice = document.querySelector("#checkoutNotice");
 const placeButton = document.querySelector("#placeOrder");
+const pincodeInput = document.querySelector("#buyerPincode");
+const deliveryQuote = document.querySelector("#deliveryQuote");
 let signedInUser = null;
+let currentZone = null;
+let quoteTimer = null;
 
 function readCart() {
   try {
@@ -79,13 +83,56 @@ function renderCart() {
   summary.hidden = false;
   checkoutPanel.hidden = false;
 }
+
+async function lookupZone(pincode) {
+  currentZone = null;
+  if (!/^[1-9][0-9]{5}$/.test(pincode)) {
+    deliveryQuote.textContent = "সঠিক ৬ সংখ্যার পিনকোড দিন।";
+    return null;
+  }
+  deliveryQuote.textContent = "ডেলিভারি চার্জ দেখা হচ্ছে…";
+  try {
+    const zoneSnap = await getDoc(doc(db, "deliveryZones", pincode));
+    if (!zoneSnap.exists() || zoneSnap.data().active !== true) {
+      deliveryQuote.textContent = "এই পিনকোডে এখনো ডেলিভারি চার্জ নির্ধারণ করা হয়নি। অর্ডার করা যাবে না।";
+      return null;
+    }
+    const data = zoneSnap.data();
+    const charge = Number(data.deliveryCharge);
+    if (!Number.isSafeInteger(charge) || charge < 0) {
+      deliveryQuote.textContent = "এই এলাকার ডেলিভারি চার্জ সঠিকভাবে সেট করা নেই।";
+      return null;
+    }
+    currentZone = { id: pincode, deliveryCharge: charge, zoneName: String(data.zoneName || "ডেলিভারি জোন") };
+    const sellerCount = new Set(readCart().map(item => String(item.sellerId || ""))).size;
+    deliveryQuote.textContent = "এলাকা: " + currentZone.zoneName
+      + " · প্রতি বিক্রেতার অর্ডারে ডেলিভারি চার্জ: ₹" + charge.toLocaleString("en-IN")
+      + " · আনুমানিক মোট: ₹" + (charge * sellerCount).toLocaleString("en-IN")
+      + " (চূড়ান্ত কুরিয়ার ব্যবস্থা নিশ্চিত হলে কার্যকর হবে)";
+    return currentZone;
+  } catch (error) {
+    deliveryQuote.textContent = error.code === "permission-denied"
+      ? "ডেলিভারি জোন পড়ার অনুমতি নেই। Firestore Rules আপডেট করতে হবে।"
+      : "ডেলিভারি চার্জ লোড করা যায়নি। আবার চেষ্টা করুন।";
+    return null;
+  }
+}
+
+pincodeInput.addEventListener("input", () => {
+  clearTimeout(quoteTimer);
+  currentZone = null;
+  const value = pincodeInput.value.trim();
+  if (value.length !== 6) {
+    deliveryQuote.textContent = "৬ সংখ্যার পিনকোড দিলে ডেলিভারি চার্জ দেখা যাবে।";
+    return;
+  }
+  quoteTimer = setTimeout(() => lookupZone(value), 300);
+});
 document.querySelector("#clearCart").addEventListener("click", () => saveCart([]));
 
 onAuthStateChanged(auth, user => {
   signedInUser = user;
-  if (user) {
-    document.querySelector("#buyerName").value = user.displayName || "";
-  }
+  if (user) document.querySelector("#buyerName").value = user.displayName || "";
 });
 
 checkoutForm.addEventListener("submit", async event => {
@@ -103,18 +150,24 @@ checkoutForm.addEventListener("submit", async event => {
   }
   const buyerName = document.querySelector("#buyerName").value.trim();
   const buyerPhone = document.querySelector("#buyerPhone").value.trim();
+  const buyerPincode = pincodeInput.value.trim();
   const buyerAddress = document.querySelector("#buyerAddress").value.trim();
-  if (buyerName.length < 2 || buyerPhone.replace(/\D/g, "").length < 10 || buyerAddress.length < 8) {
-    notice.textContent = "সঠিক নাম, ১০ সংখ্যার মোবাইল নম্বর এবং সম্পূর্ণ ঠিকানা দিন।";
+  if (buyerName.length < 2 || buyerPhone.replace(/\D/g, "").length < 10 || buyerAddress.length < 8
+      || !/^[1-9][0-9]{5}$/.test(buyerPincode)) {
+    notice.textContent = "সঠিক নাম, ১০ সংখ্যার মোবাইল নম্বর, ৬ সংখ্যার পিনকোড এবং সম্পূর্ণ ঠিকানা দিন।";
     return;
   }
   placeButton.disabled = true;
-  placeButton.textContent = "অর্ডার জমা হচ্ছে…";
+  placeButton.textContent = "ডেলিভারি চার্জ যাচাই হচ্ছে…";
   try {
+    const zone = await lookupZone(buyerPincode);
+    if (!zone) throw new Error("এই পিনকোডের ডেলিভারি চার্জ সেট করা নেই। Admin-এর সঙ্গে যোগাযোগ করুন।");
     const batch = writeBatch(db);
     const orderGroupId = doc(collection(db, "orders")).id;
-    let total = 0;
+    const sellerFeeAssigned = new Set();
     const orderDocs = [];
+    let productTotal = 0;
+    let deliveryTotal = 0;
     for (const cartItem of cart) {
       if (!cartItem.id) throw new Error("কার্টের একটি পণ্যের তথ্য পাওয়া যায়নি। সেটি সরিয়ে আবার যোগ করুন।");
       const productSnap = await getDoc(doc(db, "products", String(cartItem.id)));
@@ -122,6 +175,9 @@ checkoutForm.addEventListener("submit", async event => {
       const product = productSnap.data();
       const price = Number(product.price);
       if (!Number.isSafeInteger(price) || price < 1 || !product.sellerId) throw new Error("একটি পণ্যের দাম বা বিক্রেতার তথ্য সঠিক নয়।");
+      const sellerId = String(product.sellerId);
+      const deliveryCharge = sellerFeeAssigned.has(sellerId) ? 0 : zone.deliveryCharge;
+      sellerFeeAssigned.add(sellerId);
       const orderRef = doc(collection(db, "orders"));
       batch.set(orderRef, {
         orderGroupId,
@@ -129,29 +185,37 @@ checkoutForm.addEventListener("submit", async event => {
         buyerName,
         buyerPhone,
         buyerAddress,
+        buyerPincode,
+        deliveryZoneId: zone.id,
+        deliveryCharge,
         productId: productSnap.id,
         productName: String(product.name || "পণ্য"),
         price,
-        sellerId: String(product.sellerId),
+        sellerId,
         sellerName: String(product.sellerName || ""),
         paymentMethod: "COD",
         status: "pending",
         createdAt: serverTimestamp()
       });
       orderDocs.push(orderRef.id);
-      total += price;
+      productTotal += price;
+      deliveryTotal += deliveryCharge;
     }
     await batch.commit();
     localStorage.removeItem("lbCart");
     checkoutForm.reset();
+    currentZone = null;
+    deliveryQuote.textContent = "পিনকোড দিলে ডেলিভারি চার্জ দেখা যাবে।";
     document.querySelector("#buyerName").value = user.displayName || buyerName;
     renderCart();
-    notice.textContent = "অর্ডার সফলভাবে জমা হয়েছে! মোট " + orderDocs.length + "টি পণ্য।";
+    notice.textContent = "অর্ডার সফলভাবে জমা হয়েছে! পণ্যের দাম ₹" + productTotal.toLocaleString("en-IN")
+      + " + ডেলিভারি ₹" + deliveryTotal.toLocaleString("en-IN")
+      + " · মোট COD ₹" + (productTotal + deliveryTotal).toLocaleString("en-IN");
     window.location.href = "orders.html";
   } catch (error) {
     console.error("Order placement failed:", error);
     notice.textContent = error.code === "permission-denied"
-      ? "অর্ডার জমা হয়নি। Firebase Firestore Rules-এ orders অনুমতি যোগ করতে হবে।"
+      ? "অর্ডার জমা হয়নি। Firestore Rules-এ নতুন পিনকোড ও ডেলিভারি ফিল্ডের অনুমতি যোগ করতে হবে।"
       : (error.message || "অর্ডার জমা হয়নি। আবার চেষ্টা করুন।");
   } finally {
     placeButton.disabled = false;
